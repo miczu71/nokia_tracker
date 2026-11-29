@@ -4,3 +4,7 @@ __pycache__/
 *.db
 *.db-journal
 .env
+
+# Lokalne pliki Claude Code
+CLAUDE.local.md
+.claude/settings.local.json

@@ -10,7 +10,7 @@
   {% if report.filing %}
   <table class="doc-table">
     <thead>
-      <tr><th>Poz.</th><th>Nazwa</th><th class="num">Kwota</th></tr>
+      <tr><th>Poz.</th><th>Nazwa</th><th class="num">Kwota (PLN)</th></tr>
     </thead>
     <tbody>
       {% for item in report.filing.positions %}
@@ -129,7 +129,7 @@
   {% if sales %}
   <table class="doc-table">
     <thead>
-      <tr><th>Data</th><th class="num">Ilość</th><th class="num">Przychód PLN</th>
+      <tr><th>Data</th><th class="num">Ilość</th><th class="num">Przychód netto (po prowizji) PLN</th>
           <th class="num">Koszt PLN</th><th class="num">Dochód PLN</th>
           <th class="num">Podatek PLN</th><th class="num">Na rękę PLN</th></tr>
     </thead>

@@ -372,6 +372,25 @@ def test_form_layout_says_pit_zg_not_required(conn):
     assert "niewymagany" in pit_zg["note_pl"]
 
 
+def test_annual_report_2025_dividend_pit_zg_mirrors_section_g_no_filing(conn):
+    # Rok przed układem formularza: PIT/ZG to pochodna sekcji G, bez pozycji
+    # do wpisania; razem do zapłaty = podatek poz. C po odliczeniu + dopłata G.
+    lots.add_lot(conn, "2025-01-10", "own", 10, 5.0)
+    lots.record_sale(conn, "2025-06-01", 10, 8.0)
+    _add_dividend(conn, "2025-03-15", gross_eur=100.0, taxes_eur=35.0)
+
+    report = pit38.annual_report(conn, _base_cfg(), year=2025)
+    section_g = report["section_g"]
+    pit_zg = report["pit_zg"]
+    tax_after_loss = report["loss_carryforward"]["tax_after_loss_pln"]
+
+    assert pit_zg["foreign_income_pln"] == section_g["gross_pln"]
+    assert pit_zg["foreign_tax_paid_pln"] == section_g["withholding_paid_pln"]
+    assert report["filing"] is None
+    assert round(report["total_due_pln"] * 100) == round(
+        round(tax_after_loss + section_g["pl_tax_due_pln"], 2) * 100)
+
+
 @pytest.mark.parametrize("value, expected", [(0.49, 0), (0.50, 1), (2.50, 3), (112.49, 112)])
 def test_whole_zloty_rounds_half_up(value, expected):
     assert pit38.whole_zloty(value) == expected

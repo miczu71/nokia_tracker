@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.0] - 2026-12-01
+
+Lata do 2025 włącznie liczą się i wyświetlają jak dotąd.
+
+### Dodano
+- **PIT-38 jak formularz (od 2026):** przychód brutto i prowizja w kosztach, kwoty do wpisania w pełnych złotych
+  z numerami pozycji, ostrzeżenie przed wpisaniem fińskiego podatku od dywidend w poz. 34, PIT/ZG oznaczony jako
+  niewymagany. To samo w CSV, XLSX i dokumentacji.
+- **Karta „Jak wypełnić PIT-38”** (od 2026), także w widoku do druku.
+- Ostrzeżenia, gdy kwot nie należy przepisywać bez sprawdzenia: dywidenda bez kursu NBP, odliczona strata większa
+  niż dochód, sprzedaż z ręcznie wpisanym tylko przychodem albo tylko kosztem, rok po 2026.
+
+### Zmieniono
+- Od 2026 kwotą do zapłaty (także na stronie „Gotówka” i przy zamknięciu roku) jest poz. 51 w pełnych złotych.
+- Domyślna polityka kosztu to `own_plus_drip`. Dotyczy tylko świeżych instalacji; istniejąca baza zachowuje
+  zapisaną politykę (zmiana w Ustawieniach przelicza też widoki starszych lat).
+
 ## [1.0.0] - 2026-11-09
 
 ### Zmieniono

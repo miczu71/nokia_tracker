@@ -10,7 +10,8 @@ Raport z audytu (z danymi) jest poza repo. Tu tylko kroki w kodzie.
   pomijalny. E2 opisuje to ograniczenie w README.
 - [x] E2 — PIT-38 jak formularz (od 2026): przychód brutto i prowizja w kosztach, pełne złote z numerami
   pozycji (34 = 0, 47/48/49), ostrzeżenie przed fińskim podatkiem w poz. 34, PIT/ZG „niewymagany”
-  (decyzja usera po sprawdzeniu umowy i broszury); to samo w CSV/XLSX/dossier.
+  (decyzja usera po sprawdzeniu umowy i broszury); to samo w CSV/XLSX/dossier. Commit 460d0b1; testy PIT-38,
+  dossier i eksportów 75 passed, 5 skipped. Dwa testy poza zakresem padają też bez tej zmiany.
 - [ ] E3 — domyślna polityka kosztu `own_plus_drip`; przełączenie na produkcji w UI po zgodzie usera.
 - [ ] Wydanie: simplify → code-review → release 1.1.0 → weryfikacja na żywo.
 

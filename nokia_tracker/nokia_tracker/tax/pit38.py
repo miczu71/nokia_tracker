@@ -132,6 +132,33 @@ def filing_guide(policy: dict, section_g: dict, filing: dict,
     return steps
 
 
+def _filing_warnings(conn: sqlite3.Connection, year: int, section_g: dict,
+                     income_pln: float, used_loss_pln: float) -> list[str]:
+    """Powody, dla których kwot „do wpisania” nie wolno przepisać bez sprawdzenia."""
+    warnings = []
+    if section_g["missing_rate_count"]:
+        warnings.append(
+            f"Dywidendy bez kursu NBP: {section_g['missing_rate_count']}. Poz. 47–51 są "
+            "zaniżone — nie wpisuj ich, dopóki kurs nie zostanie uzupełniony.")
+    if used_loss_pln > max(0.0, income_pln) + 0.005:
+        warnings.append(
+            f"Odliczona strata ({used_loss_pln:.2f} PLN) przekracza dochód — popraw "
+            "odliczenie w kreatorze przed wpisaniem poz. 30.")
+    partial = conn.execute(
+        "SELECT COUNT(*) FROM sales WHERE strftime('%Y', sale_date) = ? "
+        "AND (reported_revenue_pln IS NULL) != (reported_cost_pln IS NULL)",
+        (str(year),)).fetchone()[0]
+    if partial:
+        warnings.append(
+            f"Sprzedaże z ręcznie wpisanym tylko przychód albo tylko koszt: {partial}. "
+            "Prowizja nie jest przy nich przeniesiona do kosztów — sprawdź poz. 22 i 23.")
+    if year > FORM_CHECKED_UNTIL_YEAR:
+        warnings.append(
+            f"Numery pozycji pochodzą z wzoru PIT-38 (18) za 2025 i 2026 — za {year} rok "
+            "sprawdź wzór i broszurę na podatki.gov.pl.")
+    return warnings
+
+
 def _add_sale_fees(conn: sqlite3.Connection, policies: dict, year: int) -> None:
     """`sale_allocations.revenue_pln` jest po prowizji; formularz chce przychód
     brutto i prowizję w kosztach (dochód bez zmian). Sprzedaże z ręcznymi
@@ -144,6 +171,8 @@ def _add_sale_fees(conn: sqlite3.Connection, policies: dict, year: int) -> None:
     for data in policies.values():
         data["revenue_pln"] = round(data["revenue_pln"] + fees_pln, 2)
         data["cost_pln"] = round(data["cost_pln"] + fees_pln, 2)
+        # Formularz liczy dochód z pokazanych (zaokrąglonych) pozycji.
+        data["income_pln"] = round(data["revenue_pln"] - data["cost_pln"], 2)
 
 
 _EMPTY_SECTION_G = {
@@ -155,6 +184,7 @@ _EMPTY_SECTION_G = {
     "pl_tax_due_pln": 0.0,
     "reclaimable_from_finland_pln": 0.0,
     "has_estimated": False,
+    "missing_rate_count": 0,
 }
 
 
@@ -179,6 +209,7 @@ def _section_g(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
         result["gross_pln"] += row["gross_pln"] or 0.0
         t = taxdiv.compute_dividend_tax_pln(row, cfg)
         if t["pl_tax_due_pln"] is None:
+            result["missing_rate_count"] += 1
             continue
         result["withholding_paid_pln"] += t["withholding_paid_pln"]
         result["credit_pln"] += t["credit_pln"]
@@ -187,7 +218,7 @@ def _section_g(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
         result["reclaimable_from_finland_pln"] += t["reclaimable_from_finland_pln"]
 
     for key in result:
-        if key not in ("dividend_count", "has_estimated"):
+        if key not in ("dividend_count", "has_estimated", "missing_rate_count"):
             result[key] = round(result[key], 2)
     return result
 
@@ -252,7 +283,12 @@ def annual_report(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
                   "tax_pln": tax,
                   "dividend_tax_19_pln": section_g["belka_pln"],
                   "dividend_credit_pln": section_g["credit_pln"],
-                  "dividend_due_pln": dividend_due, "total_pln": tax + dividend_due}
+                  "dividend_due_pln": dividend_due, "total_pln": tax + dividend_due,
+                  "warnings_pl": _filing_warnings(
+                      conn, year, section_g, policies[active_policy]["income_pln"],
+                      used_this_year_pln)}
+        # Do zapłaty jest poz. 51, nie suma w groszach (gotówka, kreator, integralność).
+        total_due_pln = filing["total_pln"]
         data = policies[active_policy]
         # Rok bez zdarzeń nie ma czego wpisywać.
         if data["revenue_pln"] or data["cost_pln"] or section_g["dividend_count"]:
@@ -281,5 +317,4 @@ def annual_report(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
         "total_due_pln": total_due_pln,
         "filing": filing,
         "guide": guide,
-        "guide_form_unchecked": year > FORM_CHECKED_UNTIL_YEAR,
     }

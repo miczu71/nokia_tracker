@@ -398,3 +398,98 @@ def test_pit38_guide_warns_to_check_form_after_2026(client, seed, _fake_nbp_rate
     seed.sale("2027-06-01", 10, 8.0)
 
     assert "sprawdź wzór" in client.get("/pit38?year=2027").get_data(as_text=True)
+
+
+# --- E4, poprawki z review: suma = poz. 51 i ostrzeżenia przy niepewnych kwotach ---
+
+def _report(db_path, year):
+    from nokia_tracker import settings as settingsm
+    from nokia_tracker.tax import pit38 as taxpit38
+
+    conn = dbm.get_conn(db_path)
+    report = taxpit38.annual_report(conn, settingsm.get_settings(conn), year)
+    conn.close()
+    return report
+
+
+def _deduct_2025_loss(seed, amount_pln):
+    """Strata 2025 = 200 zł, sprzedaż 2026 z dochodem 120 zł i odliczenie."""
+    from nokia_tracker import settings as settingsm
+    from nokia_tracker.tax import losses as lossesm
+
+    seed.lot("2025-01-10", 10, 10.0)
+    seed.sale("2025-06-01", 10, 5.0)
+    seed.lot("2026-01-10", 10, 5.0)
+    seed.sale("2026-06-01", 10, 8.0)
+    cfg = settingsm.get_settings(seed.conn)
+    lossesm.rebuild(seed.conn, cfg)
+    loss_id = seed.conn.execute(
+        "SELECT id FROM tax_loss_carryforward WHERE cost_basis_policy=?",
+        (cfg["cost_basis_policy"],)).fetchone()[0]
+    lossesm.record_deduction(seed.conn, cfg, loss_id, 2026, amount_pln)
+    seed.conn.commit()
+
+
+def test_pit38_2026_total_due_equals_position_51(db_path, seed, _fake_nbp_rate_pit38):
+    from nokia_tracker import cash as cashm
+    from nokia_tracker import settings as settingsm
+
+    seed.lot("2026-01-10", 10, 5.0)
+    seed.sale("2026-06-01", 10, 8.0)
+
+    assert _report(db_path, 2026)["total_due_pln"] == 23
+    conn = dbm.get_conn(db_path)
+    summary = cashm.tax_liability(conn, settingsm.get_settings(conn), 2026)
+    conn.close()
+    assert summary["due_pln"] == summary["due_from_sales_pln"] == 23
+
+
+def test_pit38_2026_deducted_loss_in_position_30(db_path, seed, _fake_nbp_rate_pit38):
+    _deduct_2025_loss(seed, 50.0)
+
+    report = _report(db_path, 2026)
+    amounts = {step["pos"]: step["amount"] for step in report["guide"]}
+
+    assert (amounts["30"], amounts["31"], amounts["51"]) == ("50.00", "70", "13")
+    assert report["filing"]["warnings_pl"] == []
+
+
+def test_pit38_2026_warns_when_deducted_loss_exceeds_income(
+        client, seed, _fake_nbp_rate_pit38):
+    _deduct_2025_loss(seed, 100.0)
+    seed.conn.execute(
+        "UPDATE sales SET reported_revenue_pln=320, reported_cost_pln=280 "
+        "WHERE sale_date LIKE '2026%'")
+    seed.conn.commit()
+
+    html = client.get("/pit38?year=2026").get_data(as_text=True)
+
+    assert "przekracza dochód" in html
+
+
+def test_pit38_2026_warns_about_partially_reported_sale(
+        client, seed, _fake_nbp_rate_pit38):
+    seed.lot("2026-01-10", 10, 5.0)
+    seed.sale("2026-06-01", 10, 8.0)
+    seed.conn.execute("UPDATE sales SET reported_cost_pln=100")
+    seed.conn.commit()
+
+    assert "tylko przychód albo tylko koszt" in client.get(
+        "/pit38?year=2026").get_data(as_text=True)
+
+
+def test_pit38_2026_warns_about_dividend_without_nbp_rate(
+        client, seed, _fake_nbp_rate_pit38):
+    seed.dividend("2026-05-01", 100.0)
+    seed.conn.execute("UPDATE dividends SET gross_pln=NULL")
+    seed.conn.commit()
+
+    for url in ("/pit38?year=2026", "/pit38/export.csv?year=2026",
+                "/pit38/dokumentacja.html?year=2026"):
+        assert "bez kursu NBP" in client.get(url).get_data(as_text=True), url
+
+
+def test_pit38_after_2026_export_warns_about_unchecked_form(client):
+    csv_text = client.get("/pit38/export.csv?year=2027").get_data(as_text=True)
+
+    assert "sprawdź wzór" in csv_text

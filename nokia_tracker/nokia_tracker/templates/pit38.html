@@ -44,6 +44,9 @@
     {{ stat('Dopłata od dywidend (poz. 49)', report.filing.dividend_due_pln, 'PLN') }}
     {{ stat('Razem (poz. 51)', report.filing.total_pln, 'PLN', cls='highlight') }}
   </div>
+  {% for warning in report.filing.warnings_pl %}
+  <p class="disclaimer error">⚠️ {{ warning }}</p>
+  {% endfor %}
   <p><strong>{{ report.foreign_tax_warning_pl }}</strong></p>
   <p class="muted">{{ report.pit_zg.note_pl }}</p>
   <p class="muted">Przychód zawiera prowizję sprzedaży, a koszt ją odejmuje (w śladzie per lot przychód jest po prowizji).</p>
@@ -53,12 +56,10 @@
 {% if report.guide %}
 <div class="card">
   <div class="card-title">Jak wypełnić PIT-38 za {{ year }}</div>
-  {% if report.guide_form_unchecked %}
-  <p class="disclaimer error">⚠️ Pozycje pochodzą z wzoru PIT-38 (18) za 2025 i 2026. Za {{ year }} rok
-    sprawdź wzór i broszurę na podatki.gov.pl przed wpisaniem kwot.</p>
-  {% else %}
   <p class="muted">Pozycje wg wzoru PIT-38 (18) za 2025 i 2026 oraz broszury MF.</p>
-  {% endif %}
+  {% for warning in report.filing.warnings_pl %}
+  <p class="disclaimer error">⚠️ {{ warning }}</p>
+  {% endfor %}
 
   <p><strong>1. Zanim zaczniesz</strong></p>
   <ul>

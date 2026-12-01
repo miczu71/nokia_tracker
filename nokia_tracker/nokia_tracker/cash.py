@@ -156,6 +156,7 @@ def tax_liability(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
     `dividend_outlook.py` (patrz jego docstring, linia ~194)."""
     report = taxpit38.annual_report(conn, cfg, year)
     due_pln = report["total_due_pln"]
+    filing = report["filing"]  # od 2026: pełne złote jak na formularzu
 
     paid_pln = conn.execute(
         "SELECT COALESCE(SUM(amount_pln), 0) FROM tax_payments WHERE tax_year = ?",
@@ -167,8 +168,10 @@ def tax_liability(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
     return {
         "year": year,
         "due_pln": due_pln,
-        "due_from_sales_pln": report["loss_carryforward"]["tax_after_loss_pln"],
-        "due_from_dividends_pln": report["section_g"]["pl_tax_due_pln"],
+        "due_from_sales_pln": filing["tax_pln"] if filing
+        else report["loss_carryforward"]["tax_after_loss_pln"],
+        "due_from_dividends_pln": filing["dividend_due_pln"] if filing
+        else report["section_g"]["pl_tax_due_pln"],
         "reclaimable_from_finland_pln": report["section_g"]["reclaimable_from_finland_pln"],
         "paid_pln": round(paid_pln, 2),
         "outstanding_pln": round(due_pln - paid_pln, 2),

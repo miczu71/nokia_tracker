@@ -18,7 +18,13 @@ Raport z audytu (z danymi) jest poza repo. Tu tylko kroki w kodzie.
 - [x] E4 — karta „Jak wypełnić PIT-38” na stronie PIT-38 (od 2026), także w druku; poz. 49 z 47 − 48. Testy
   PIT-38, dossier i eksportów: 73 passed, 2 skipped; podgląd mobilny bez błędów konsoli. Pełny pytest przy wydaniu.
   Po publikacji wzoru za 2026 (początek 2027) zweryfikować pozycje ponownie (`docs/PLAN_audyt_podatki_E4.md`).
-- [ ] Wydanie: simplify → code-review → release 1.1.0 → weryfikacja na żywo.
+- [x] simplify i code-review (+ ciche błędy, testy, bezpieczeństwo: czysto), poprawki w kodzie. Testy PIT-38:
+  59 passed. Pełny pytest po poprawkach JESZCZE NIE uruchomiony.
+- [ ] Wydanie: pełny pytest → release 1.1.0 (CHANGELOG obejmuje E2–E4 i poprawki z review) → weryfikacja na żywo.
+
+Świadomie niezrobione (do raportu wydania): pozycje formularza wypisane w 4 miejscach (karta, kafelki, dossier,
+eksporty); przychód brutto tylko w PIT-38, inne widoki netto; fallbacki `own_only` w `.get()` poza formularzem
+ustawień; brak testów par etykieta–kwota w eksportach i PIT/ZG przed 2026.
 
 ## Ograniczenia
 - Lata do 2025 włącznie bez zmian liczb (już rozliczone, ręczne `reported_*` zostają).

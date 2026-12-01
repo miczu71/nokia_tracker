@@ -29,9 +29,12 @@
     podatek fiński, max 15% (poz. 48) {{ '%.2f'|format(report.filing.dividend_credit_pln) }} PLN ·
     dopłata od dywidend (poz. 49) {{ report.filing.dividend_due_pln }} PLN ·
     razem (poz. 51) {{ report.filing.total_pln }} PLN.</p>
+  {% for warning in report.filing.warnings_pl %}
+  <div class="doc-callout">⚠️ {{ warning }}</div>
+  {% endfor %}
   <p><strong>{{ report.foreign_tax_warning_pl }}</strong></p>
   <p class="muted">{{ report.pit_zg.note_pl }}</p>
-  <p class="muted">Przychód zawiera prowizję sprzedaży, a koszt ją odejmuje (w śladzie per lot przychód jest po prowizji).</p>
+  <p class="muted">Przychód zawiera prowizję sprzedaży, a koszt ją odejmuje (w śladzie per lot i rejestrze sprzedaży przychód jest po prowizji).</p>
   {% endif %}
 </section>
 

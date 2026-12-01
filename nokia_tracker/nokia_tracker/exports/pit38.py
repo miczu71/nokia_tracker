@@ -25,6 +25,7 @@ def _filing_rows(report: dict) -> list[list]:
             ["Podatek finski, max 15% PLN (poz. 48)", filing["dividend_credit_pln"]],
             ["Doplata od dywidend PLN (poz. 49)", filing["dividend_due_pln"]],
             ["Razem PLN (poz. 51)", filing["total_pln"]],
+            *[[warning] for warning in filing["warnings_pl"]],
             [report["foreign_tax_warning_pl"]],
             [report["pit_zg"]["note_pl"]],
             []]

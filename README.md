@@ -232,8 +232,12 @@ ust. 5 umowy Polska–Finlandia). Lata do 2025 włącznie liczą się i wyświet
 dywidendy pochodzą od record date, bo wyciągi Computershare nie zawierają daty wypłaty.
 
 Od 2026 strona „PIT-38” ma też kartę **„Jak wypełnić PIT-38”** (także w widoku do druku): co sprawdzić przed
-wypełnieniem, kwoty w kolejności pozycji formularza, czego nie wpisywać i co zrobić po wysłaniu. Dla lat po
-2026 karta ostrzega, że wzór trzeba sprawdzić.
+wypełnieniem, kwoty w kolejności pozycji formularza, czego nie wpisywać i co zrobić po wysłaniu.
+
+Od 2026 kwotą do zapłaty (także na stronie „Gotówka” i przy zamknięciu roku) jest poz. 51 w pełnych złotych.
+Strona, dokumentacja i eksporty ostrzegają, gdy kwot nie należy przepisywać bez sprawdzenia: dywidenda bez
+kursu NBP, odliczona strata większa niż dochód, sprzedaż z ręcznie wpisanym tylko przychodem albo tylko
+kosztem, rok po 2026.
 
 > **To kalkulator pomocniczy, nie doradztwo podatkowe.** Wartości do PIT-38 potwierdź z własnym
 > rozliczeniem lub doradcą. Add-on pokazuje **jak** policzył każdą liczbę (rozwijany ślad obliczeń

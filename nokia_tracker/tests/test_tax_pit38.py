@@ -334,7 +334,7 @@ def test_filing_amounts_are_whole_zloty(conn):
     assert filing == {
         "tax_base_pln": 112, "foreign_tax_on_sales_pln": 0, "tax_pln": 21,
         "dividend_tax_19_pln": 76.0, "dividend_credit_pln": 60.0,
-        "dividend_due_pln": 16, "total_pln": 37}
+        "dividend_due_pln": 16, "total_pln": 37, "warnings_pl": []}
 
 
 def test_form_layout_says_pit_zg_not_required(conn):

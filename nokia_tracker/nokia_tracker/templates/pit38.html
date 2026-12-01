@@ -25,6 +25,20 @@
 
 <div class="card">
   <div class="card-title">Do wpisania w deklarację (wg aktywnej polityki: {{ policy_labels.get(cfg.cost_basis_policy, cfg.cost_basis_policy) }})</div>
+  {% if report.filing %}
+  <div class="grid stats">
+    {% for item in report.filing.positions|selectattr('key') %}
+    {{ stat(item.label ~ ' (poz. ' ~ item.pos ~ ')', item.amount, 'PLN', cls='highlight' if item.pos == '51' else '') }}
+    {% endfor %}
+  </div>
+  {% if report.guide %}<p class="muted">Poz. 51 = poz. 35 + poz. 49.</p>{% endif %}
+  {% for warning in report.filing.warnings_pl %}
+  <p class="disclaimer error">⚠️ {{ warning }}</p>
+  {% endfor %}
+  <p><strong>{{ report.foreign_tax_warning_pl }}</strong></p>
+  <p class="muted">{{ report.pit_zg.note_pl }}</p>
+  <p class="muted">Przychód zawiera prowizję sprzedaży, a koszt ją odejmuje (w śladzie per lot przychód jest po prowizji).</p>
+  {% else %}
   <div class="grid stats">
     {{ stat('Poz. C — przychód', '%.2f'|format(active_data.revenue_pln), 'PLN') }}
     {{ stat('Poz. C — koszt', '%.2f'|format(active_data.cost_pln), 'PLN') }}
@@ -33,23 +47,6 @@
     {{ stat('Sekcja G — dopłata w PL', '%.2f'|format(report.section_g.pl_tax_due_pln), 'PLN') }}
     {{ stat('RAZEM DO ZAPŁATY', '%.2f'|format(report.total_due_pln), 'PLN', cls='highlight') }}
   </div>
-  {% if report.filing %}
-  <div class="card-title">Kwoty do wpisania — pełne złote</div>
-  <div class="grid stats">
-    {{ stat('Podstawa (poz. 31)', report.filing.tax_base_pln, 'PLN') }}
-    {{ stat('Podatek zagraniczny od sprzedaży (poz. 34)', report.filing.foreign_tax_on_sales_pln, 'PLN') }}
-    {{ stat('Podatek od sprzedaży (poz. 35)', report.filing.tax_pln, 'PLN') }}
-    {{ stat('19% od dywidend (poz. 47)', '%.2f'|format(report.filing.dividend_tax_19_pln), 'PLN') }}
-    {{ stat('Podatek fiński, max 15% (poz. 48)', '%.2f'|format(report.filing.dividend_credit_pln), 'PLN') }}
-    {{ stat('Dopłata od dywidend (poz. 49)', report.filing.dividend_due_pln, 'PLN') }}
-    {{ stat('Razem (poz. 51)', report.filing.total_pln, 'PLN', cls='highlight') }}
-  </div>
-  {% for warning in report.filing.warnings_pl %}
-  <p class="disclaimer error">⚠️ {{ warning }}</p>
-  {% endfor %}
-  <p><strong>{{ report.foreign_tax_warning_pl }}</strong></p>
-  <p class="muted">{{ report.pit_zg.note_pl }}</p>
-  <p class="muted">Przychód zawiera prowizję sprzedaży, a koszt ją odejmuje (w śladzie per lot przychód jest po prowizji).</p>
   {% endif %}
 </div>
 

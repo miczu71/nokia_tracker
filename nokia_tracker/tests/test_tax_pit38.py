@@ -331,10 +331,34 @@ def test_filing_amounts_are_whole_zloty(conn):
 
     filing = pit38.annual_report(conn, _base_cfg(), year=2026)["filing"]
 
+    filing.pop("positions")
     assert filing == {
         "tax_base_pln": 112, "foreign_tax_on_sales_pln": 0, "tax_pln": 21,
         "dividend_tax_19_pln": 76.0, "dividend_credit_pln": 60.0,
         "dividend_due_pln": 16, "total_pln": 37, "warnings_pl": []}
+
+
+def test_filing_positions_total_is_sales_tax_plus_dividend_due(conn):
+    _sale_with_fee(conn, 2026)
+    _add_dividend(conn, "2026-03-15")
+
+    report = pit38.annual_report(conn, _base_cfg(), year=2026)
+    positions = {p["pos"]: p for p in report["filing"]["positions"]}
+
+    assert positions["35"]["value"] + positions["49"]["value"] == positions["51"]["value"]
+    assert [p["pos"] for p in report["filing"]["positions"] if p["key"]] == [
+        "31", "34", "35", "47", "48", "49", "51"]
+    assert (positions["32"]["unit"], positions["32"]["amount"]) == ("pct", "19%")
+    assert (positions["31"]["whole"], positions["31"]["amount"]) == (True, "112")
+    assert (positions["47"]["whole"], positions["47"]["amount"]) == (False, "76.00")
+    assert report["guide"] == report["filing"]["positions"]
+
+
+def test_filing_positions_built_for_year_without_events(conn):
+    report = pit38.annual_report(conn, _base_cfg(), year=2026)
+
+    assert [(p["pos"], p["amount"]) for p in report["filing"]["positions"]] == [("51", "0")]
+    assert report["guide"] is None
 
 
 def test_form_layout_says_pit_zg_not_required(conn):

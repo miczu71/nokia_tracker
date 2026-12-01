@@ -4,6 +4,7 @@
 Etap 3+4 (docs/PLAN_0_28_0_ui_porzadki.md): `POST /lots`/`POST /lots/sell`
 usunięte (zasiew przez `seed`), karta „Co jeśli sprzedam teraz" usunięta z
 /pit38 (dublowała /wyplata gorszą matematyką) — testy `whatif_*` skasowane."""
+import csv
 import io
 import re
 from datetime import datetime
@@ -316,9 +317,8 @@ def test_pit38_2026_shows_filing_amounts_in_page_and_exports(
     cells = [c for row in workbook["Podsumowanie"].values for c in row]
 
     assert "pełne złote" in page
-    assert "pełne złote" in dossier
-    assert "Do wpisania (pelne zl)" in csv_text
-    assert "Do wpisania (pelne zl)" in cells
+    assert "Do wpisania w deklaracji" in csv_text
+    assert "Do wpisania w deklaracji" in cells
     for text in (page, dossier, csv_text, " ".join(str(c) for c in cells)):
         assert "PIT/ZG: niewymagany" in text
         assert "poz. 34" in text
@@ -332,7 +332,7 @@ def test_pit38_before_2026_has_no_filing_block(client, seed, _fake_nbp_rate_pit3
     csv_text = client.get("/pit38/export.csv?year=2024").get_data(as_text=True)
 
     assert "pełne złote" not in page
-    assert "Do wpisania (pelne zl)" not in csv_text
+    assert "Do wpisania w deklaracji" not in csv_text
 
 
 # --- E4: karta „Jak wypełnić PIT-38” (lata od 2026) ---
@@ -493,3 +493,79 @@ def test_pit38_after_2026_export_warns_about_unchecked_form(client):
     csv_text = client.get("/pit38/export.csv?year=2027").get_data(as_text=True)
 
     assert "sprawdź wzór" in csv_text
+
+
+# --- jedno źródło pozycji: karta, dossier i eksporty pokazują to samo ---
+
+def _card_html(page):
+    """Pierwsza karta strony — „Do wpisania w deklarację”."""
+    start = page.index("Do wpisania w deklarację")
+    return page[start:page.index('<div class="card', start)]
+
+
+def test_pit38_card_before_2026_keeps_labels(client, seed, _fake_nbp_rate_pit38):
+    seed.lot("2025-01-10", 10, 5.0)
+    seed.sale("2025-06-01", 10, 8.0)
+
+    card = _card_html(client.get("/pit38?year=2025").get_data(as_text=True))
+
+    assert re.findall(r'class="stat-label">([^<]*)<', card) == [
+        "Poz. C — przychód", "Poz. C — koszt", "Poz. C — dochód",
+        "Poz. C — podatek", "Sekcja G — dopłata w PL", "RAZEM DO ZAPŁATY"]
+    assert "Poz. C — podatek" in client.get(
+        "/pit38/dokumentacja.html?year=2025").get_data(as_text=True)
+
+
+def test_pit38_2026_page_and_dossier_drop_grosze_row(client, seed, _fake_nbp_rate_pit38):
+    seed.lot("2026-01-10", 10, 5.0)
+    seed.sale("2026-06-01", 10, 8.0)
+
+    for url in ("/pit38?year=2026", "/pit38/dokumentacja.html?year=2026"):
+        html = client.get(url).get_data(as_text=True)
+        assert "Poz. C — podatek" not in html, url
+        assert "RAZEM DO ZAPŁATY" not in html, url
+        assert "Kwoty do wpisania" not in html, url
+    card = _card_html(client.get("/pit38?year=2026").get_data(as_text=True))
+    assert "poz. 51 = poz. 35 + poz. 49" in card.lower()
+
+
+def test_pit38_2026_same_positions_in_card_dossier_and_exports(
+        client, seed, _fake_nbp_rate_pit38):
+    seed.lot("2026-01-10", 10, 5.0)
+    seed.sale("2026-06-01", 10, 8.0)
+    seed.dividend("2026-05-01", 100.0, withholding_pct=35.0)
+    seed.conn.commit()
+    expected = {
+        "22": "320.00", "23": "200.00", "26": "320.00", "27": "200.00",
+        "28": "120.00", "31": "120", "32": "19%", "33": "22.80", "34": "0",
+        "35": "23", "47": "76.00", "48": "60.00", "49": "16", "51": "39"}
+
+    def number(value):
+        text = str(value)
+        return text if text.endswith("%") else float(text)
+
+    expected_numbers = {pos: number(v) for pos, v in expected.items()}
+
+    card = _card_html(client.get("/pit38?year=2026").get_data(as_text=True))
+    card_pairs = dict(re.findall(
+        r'\(poz\. (\d+)\)</span>\s*<span class="stat-value">([^<]*)<span', card))
+    assert card_pairs == {
+        pos: expected[pos] for pos in ("31", "34", "35", "47", "48", "49", "51")}
+
+    dossier = client.get("/pit38/dokumentacja.html?year=2026").get_data(as_text=True)
+    dossier_pairs = dict(re.findall(
+        r'<td>(\d+)</td>\s*<td>[^<]*</td>\s*<td class="num">([^<]*)</td>', dossier))
+    assert dossier_pairs == expected
+
+    csv_rows = csv.reader(io.StringIO(
+        client.get("/pit38/export.csv?year=2026").get_data(as_text=True)))
+    workbook = openpyxl.load_workbook(
+        io.BytesIO(client.get("/pit38/export.xlsx?year=2026").data))
+    for rows in (csv_rows, workbook["Podsumowanie"].values):
+        pairs = {}
+        for row in rows:
+            match = re.match(r"Poz\. (\d+) - ", str(row[0])) if row else None
+            if match:
+                assert row[0].isascii()
+                pairs[match.group(1)] = number(row[1])
+        assert pairs == expected_numbers

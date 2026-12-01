@@ -8,23 +8,31 @@ from __future__ import annotations
 
 import csv
 import io
+import unicodedata
 
 import openpyxl
+
+
+def ascii_label(text: str) -> str:
+    """Etykieta w ASCII jak reszta eksportu: bez ogonków, pauzy i minusy na „-”."""
+    text = unicodedata.normalize("NFKD", text.replace("ł", "l").replace("Ł", "L"))
+    return "".join(ch if ch.isascii() else "-"
+                   for ch in text if not unicodedata.combining(ch))
+
+
+def _position_value(item: dict) -> int | float | str:
+    if item["unit"] == "pct":
+        return item["amount"]
+    return int(item["value"]) if item["whole"] else round(float(item["value"]), 2)
 
 
 def _filing_rows(report: dict) -> list[list]:
     filing = report.get("filing")
     if not filing:
         return []
-    return [["Do wpisania (pelne zl)"],
-            ["Podstawa PLN (poz. 31)", filing["tax_base_pln"]],
-            ["Podatek zagraniczny od sprzedazy (poz. 34)",
-             filing["foreign_tax_on_sales_pln"]],
-            ["Podatek od sprzedazy PLN (poz. 35)", filing["tax_pln"]],
-            ["19% od dywidend PLN (poz. 47)", filing["dividend_tax_19_pln"]],
-            ["Podatek finski, max 15% PLN (poz. 48)", filing["dividend_credit_pln"]],
-            ["Doplata od dywidend PLN (poz. 49)", filing["dividend_due_pln"]],
-            ["Razem PLN (poz. 51)", filing["total_pln"]],
+    return [["Do wpisania w deklaracji"],
+            *[[ascii_label(f"Poz. {item['pos']} — {item['label']}"), _position_value(item)]
+              for item in filing["positions"]],
             *[[warning] for warning in filing["warnings_pl"]],
             [report["foreign_tax_warning_pl"]],
             [report["pit_zg"]["note_pl"]],

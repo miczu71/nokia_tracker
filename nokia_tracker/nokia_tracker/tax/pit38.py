@@ -83,53 +83,65 @@ def whole_zloty(value: float) -> int:
 FORM_CHECKED_UNTIL_YEAR = 2026
 
 
-def filing_guide(policy: dict, section_g: dict, filing: dict,
-                 used_loss_pln: float, tax_rate: float) -> list[dict]:
-    """Kroki „co wpisać” w kolejności pozycji formularza. Sprzedaż i dywidendy
-    pojawiają się tylko wtedy, gdy w roku były."""
-    steps: list[dict] = []
+# Pozycje pokazywane na karcie „Do wpisania w deklarację”.
+_KEY_POSITIONS = frozenset({"31", "34", "35", "47", "48", "49", "51"})
 
-    def add(pos: str, label: str, amount: str, source: str) -> None:
-        steps.append({"pos": pos, "label": label, "amount": amount, "source": source})
 
-    def money(value: float) -> str:
-        return f"{value:.2f}"
+def _amount_text(value: float, unit: str, whole: bool) -> str:
+    if unit == "pct":
+        return f"{value:g}%"
+    return str(int(value)) if whole else f"{value:.2f}"
+
+
+def filing_positions(policy: dict, section_g: dict, filing: dict,
+                     used_loss_pln: float, tax_rate: float) -> list[dict]:
+    """Pozycje formularza w kolejności wzoru — jedno źródło dla karty,
+    przewodnika, dossier i eksportów. Sprzedaż i dywidendy pojawiają się
+    tylko wtedy, gdy w roku były."""
+    positions: list[dict] = []
+
+    def add(pos: str, label: str, value: float, source: str,
+            unit: str = "pln", whole: bool = False) -> None:
+        positions.append({
+            "pos": pos, "label": label, "value": value, "unit": unit, "whole": whole,
+            "source": source, "key": pos in _KEY_POSITIONS,
+            "amount": _amount_text(value, unit, whole)})
 
     revenue, cost = policy["revenue_pln"], policy["cost_pln"]
     if revenue or cost:
         for pos_revenue, pos_cost, row in (("22", "23", "Inne przychody"), ("26", "27", "Razem")):
-            add(pos_revenue, f"{row} — przychód", money(revenue),
+            add(pos_revenue, f"{row} — przychód", revenue,
                 "sprzedaże z roku, z prowizją")
-            add(pos_cost, f"{row} — koszty", money(cost),
+            add(pos_cost, f"{row} — koszty", cost,
                 "koszt nabycia wg aktywnej polityki i prowizja")
         income = policy["income_pln"]
         if income >= 0:
-            add("28", "Dochód", money(income), "poz. 26 − poz. 27")
+            add("28", "Dochód", income, "poz. 26 − poz. 27")
         else:
-            add("29", "Strata", money(-income), "poz. 27 − poz. 26")
+            add("29", "Strata", -income, "poz. 27 − poz. 26")
         if used_loss_pln:
-            add("30", "Straty z lat ubiegłych", money(used_loss_pln),
+            add("30", "Straty z lat ubiegłych", used_loss_pln,
                 "odliczenie zapisane w kreatorze")
-        add("31", "Podstawa obliczenia podatku", str(filing["tax_base_pln"]),
-            "poz. 28 − poz. 30, pełne złote")
-        add("32", "Stawka podatku", f"{tax_rate * 100:g}%", "ustawienia add-onu")
-        add("33", "Podatek od dochodów", money(filing["tax_base_pln"] * tax_rate),
+        add("31", "Podstawa obliczenia podatku", filing["tax_base_pln"],
+            "poz. 28 − poz. 30, pełne złote", whole=True)
+        add("32", "Stawka podatku", tax_rate * 100, "ustawienia add-onu", unit="pct")
+        add("33", "Podatek od dochodów", filing["tax_base_pln"] * tax_rate,
             "poz. 31 × poz. 32")
         add("34", "Podatek zapłacony za granicą (od sprzedaży)",
-            str(filing["foreign_tax_on_sales_pln"]),
-            "od sprzedaży akcji nie ma podatku zagranicznego")
-        add("35", "Podatek należny", str(filing["tax_pln"]),
-            "poz. 33 − poz. 34, pełne złote")
+            filing["foreign_tax_on_sales_pln"],
+            "od sprzedaży akcji nie ma podatku zagranicznego", whole=True)
+        add("35", "Podatek należny", filing["tax_pln"],
+            "poz. 33 − poz. 34, pełne złote", whole=True)
     if section_g["dividend_count"]:
-        add("47", "19% od dywidend zagranicznych", money(filing["dividend_tax_19_pln"]),
+        add("47", "19% od dywidend zagranicznych", filing["dividend_tax_19_pln"],
             "dywidendy brutto w PLN × 19%")
-        add("48", "Podatek zapłacony w Finlandii", money(filing["dividend_credit_pln"]),
+        add("48", "Podatek zapłacony w Finlandii", filing["dividend_credit_pln"],
             "najwyżej stawka z umowy (15%), nie więcej niż poz. 47")
-        add("49", "Różnica do zapłaty od dywidend", str(filing["dividend_due_pln"]),
-            "poz. 47 − poz. 48, pełne złote")
-    add("51", "Podatek do zapłaty", str(filing["total_pln"]),
-        "formularz: poz. 35 + 45 + 46 + 49 − 50; add-on liczy tylko 35 i 49")
-    return steps
+        add("49", "Różnica do zapłaty od dywidend", filing["dividend_due_pln"],
+            "poz. 47 − poz. 48, pełne złote", whole=True)
+    add("51", "Podatek do zapłaty", filing["total_pln"],
+        "formularz: poz. 35 + 45 + 46 + 49 − 50; add-on liczy tylko 35 i 49", whole=True)
+    return positions
 
 
 def _filing_warnings(conn: sqlite3.Connection, year: int, section_g: dict,
@@ -290,9 +302,11 @@ def annual_report(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
         # Do zapłaty jest poz. 51, nie suma w groszach (gotówka, kreator, integralność).
         total_due_pln = filing["total_pln"]
         data = policies[active_policy]
+        filing["positions"] = filing_positions(
+            data, section_g, filing, used_this_year_pln, tax_rate)
         # Rok bez zdarzeń nie ma czego wpisywać.
         if data["revenue_pln"] or data["cost_pln"] or section_g["dividend_count"]:
-            guide = filing_guide(data, section_g, filing, used_this_year_pln, tax_rate)
+            guide = filing["positions"]
 
     loss_carryforward = {
         **loss_info,

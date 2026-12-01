@@ -243,9 +243,12 @@ uznanego przy sprzedaży, liczone naraz i pokazywane obok siebie:
 
 | Polityka | Koszt uznany | Uzasadnienie |
 |---|---|---|
-| **`own_only`** (domyślna) | tylko akcje kupione za własne pieniądze | Za pozostałe nic nie zapłacono, opodatkowanie odroczono do zbycia — nie ma czego odliczyć |
-| `own_plus_drip` | własne + reinwestowane dywidendy (DRIP) | DRIP kupuje się za pieniądze już opodatkowane jako dywidenda |
+| `own_only` | tylko akcje kupione za własne pieniądze | Za pozostałe nic nie zapłacono, opodatkowanie odroczono do zbycia — nie ma czego odliczyć |
+| **`own_plus_drip`** (domyślna od 1.1.0) | własne + reinwestowane dywidendy (DRIP) | DRIP kupuje się za pieniądze już opodatkowane jako dywidenda |
 | `all_at_acquisition` | wszystkie loty w wartości z dnia nabycia | Dopuszczalne TYLKO jeśli wartość dokładki/LTI była wykazana jako przychód ze stosunku pracy (PIT-11) |
+
+Nowa domyślna dotyczy świeżych instalacji. Istniejąca instalacja zachowuje politykę zapisaną w bazie;
+zmienia się ją w **Ustawieniach**, co przelicza też widoki lat wcześniejszych.
 
 Sekcja G (dywidendy zagraniczne) liczy łańcuch: podatek pobrany u źródła w Finlandii (35% bez
 uproszczonej procedury) → zaliczenie w Polsce ograniczone do stawki traktatowej (15 pp) → Belka

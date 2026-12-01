@@ -100,7 +100,7 @@ def main() -> None:
         "position_qty": _env("POSITION_QTY", "0"),
         "avg_cost_eur": _env("AVG_COST_EUR", "0"),
         "broker_fee_pct": _env("BROKER_FEE_PCT", "0"),
-        "cost_basis_policy": _env("COST_BASIS_POLICY", "own_only"),
+        "cost_basis_policy": _env("COST_BASIS_POLICY", "own_plus_drip"),
         "espp_match_pct": _env("ESPP_MATCH_PCT", "50"),
         "finnish_withholding_pct": _env("FINNISH_WITHHOLDING_PCT", "35"),
         "treaty_withholding_pct": _env("TREATY_WITHHOLDING_PCT", "15"),

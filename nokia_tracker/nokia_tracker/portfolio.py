@@ -22,7 +22,7 @@ def lots_based_position_values(conn: sqlite3.Connection, cfg: dict, price_eur: f
     `dividend_drip`) — to fizyczna liczba posiadanych akcji, niezależna od polityki
     podatkowej. Koszt bazowy liczy się WYŁĄCZNIE z lotów należących do aktywnej polityki
     (`cfg['cost_basis_policy']`, ten sam mechanizm co `sensors.py::lots_values()`) — przy
-    domyślnym `own_only` loty `matched`/`lti`/`dividend_drip` wnoszą pełną wartość rynkową,
+    `own_only` loty `matched`/`lti`/`dividend_drip` wnoszą pełną wartość rynkową,
     ale zero kosztu. To ŚWIADOMY efekt (dostałeś je za darmo lub prawie za darmo, opodatkowanie
     odroczone do zbycia), nie błąd — niezrealizowany zysk wygląda wyżej niż z samych zakupów,
     dokładnie zgodnie z tabelą „Trzy polityki kosztu" na `/lots`.

@@ -4,7 +4,7 @@ from nokia_tracker import settings as settingsm
 def test_get_settings_returns_defaults_when_empty(conn):
     s = settingsm.get_settings(conn)
     assert s["poll_interval_minutes"] == 10
-    assert s["cost_basis_policy"] == "own_only"
+    assert s["cost_basis_policy"] == "own_plus_drip"
     assert s["ai_primary"] == "local"
     assert s["finnish_withholding_pct"] == 35.0
 

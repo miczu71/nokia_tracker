@@ -93,7 +93,7 @@ DEFAULTS: dict[str, object] = {
     "position_qty": 0.0,
     "avg_cost_eur": 0.0,
     "broker_fee_pct": 0.0,
-    "cost_basis_policy": "own_only",
+    "cost_basis_policy": "own_plus_drip",
     "espp_match_pct": 50.0,
     "finnish_withholding_pct": 35.0,
     "treaty_withholding_pct": 15.0,

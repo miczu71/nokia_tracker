@@ -23,7 +23,7 @@ Raport z audytu (z danymi) jest poza repo. Tu tylko kroki w kodzie.
 - [x] Wydanie 1.1.0 (2026-12-01). Pełny pytest: 1475 passed, 7 skipped, 2 failed: test PDF przechodzi
   z `requirements-pdf.txt`, test wykresu miał sztywne daty (poprawiony; powiązane pliki: 91 passed). Na żywo:
   strona i CSV za 2023–2025 identyczne jak przed aktualizacją, 2026 zgodne z E0, „Gotówka” = poz. 51, konsola
-  bez błędów. Otwarte (decyzja usera): przełączenie produkcji na `own_plus_drip`.
+  bez błędów. Produkcja przełączona na `own_plus_drip` w Ustawieniach (zgoda usera, 2026-12-01).
 
 Zauważone przy weryfikacji, niepoprawione: na stronie PIT-38 kafelki w groszach nie sumują się do „Razem do
 zapłaty” (poz. 51, pełne złote); rząd przycisków eksportu wystaje na telefonie (było przed 1.1.0).

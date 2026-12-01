@@ -54,7 +54,7 @@ def register_ustawienia_routes(app: Flask, ctx: AppContext) -> None:
                     request.form.get("notify_news_min_impact") or 1),
                 "notify_digest_enabled": 1 if request.form.get("notify_digest_enabled") else 0,
                 "digest_time": request.form.get("digest_time", "20:10"),
-                "cost_basis_policy": request.form.get("cost_basis_policy", "own_plus_drip"),
+                "cost_basis_policy": request.form.get("cost_basis_policy", settingsm.DEFAULT_COST_BASIS_POLICY),
                 # Krok 18: dawniej tylko odczytywalne (domyślne 35% pokazywane jako
                 # tekst na /dywidendy bez możliwości zmiany) — te cztery stawki
                 # wpływają na każdą kwotę PLN w aplikacji, więc trafiają do UI.

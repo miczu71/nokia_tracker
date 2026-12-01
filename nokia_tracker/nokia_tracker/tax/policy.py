@@ -13,6 +13,7 @@ porównania (`delta_vs_active_pln`).
 from __future__ import annotations
 
 import sqlite3
+from ..settings import DEFAULT_COST_BASIS_POLICY
 
 POLICIES: dict[str, set[str]] = {
     "own_only": {"own"},
@@ -105,7 +106,7 @@ def compute_all_policies(conn: sqlite3.Connection, cfg: dict, year: int | None =
             "legal_basis_pl": LEGAL_BASIS_PL[name],
         }
 
-    active_policy = cfg.get("cost_basis_policy", "own_only")
+    active_policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
     active_tax_pln = result[active_policy]["tax_pln"]
     for data in result.values():
         data["delta_vs_active_pln"] = round(data["tax_pln"] - active_tax_pln, 2)

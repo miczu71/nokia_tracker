@@ -25,6 +25,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from . import dividends as taxdiv
 from . import losses as taxlosses
 from . import policy as taxpolicy
+from ..settings import DEFAULT_COST_BASIS_POLICY
 
 
 def years_with_data(conn: sqlite3.Connection) -> list[int]:
@@ -265,7 +266,7 @@ def annual_report(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
 
     # Krok 17: "ile finalnie wpisać w deklarację" wg AKTYWNEJ polityki kosztu —
     # poz. C (kapitały) + sekcja G (dopłata z dywidend zagranicznych) razem.
-    active_policy = cfg.get("cost_basis_policy", "own_only")
+    active_policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
 
     # Krok 27 (2/6): pomniejszenie podatku poz. C o straty z lat ubiegłych —
     # ale WYŁĄCZNIE o to, co user już jawnie zadeklarował przez

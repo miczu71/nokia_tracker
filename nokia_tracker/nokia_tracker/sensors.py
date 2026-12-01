@@ -28,6 +28,7 @@ from .tax import whatif as taxwhatif
 from .ai import provider as ai_provider
 from .ai import usage as ai_usage
 from .ai.prompts import DISCLAIMER
+from .settings import DEFAULT_COST_BASIS_POLICY
 
 # Progi alpha_verdict: rel_perf_1d_vs_omxh25 w punktach procentowych.
 # Świadome uproszczenie: |różnica| liczona wprost, bez normalizacji betą —
@@ -316,7 +317,7 @@ def lots_values(conn: sqlite3.Connection, cfg: dict) -> dict:
     wszystkich trzech polityk obok siebie jest w web UI (`/lots`), tu tylko
     ta jedna aktywna, żeby nie mnożyć sensorów bez potrzeby."""
     open_rows = taxlots.open_lots(conn)
-    active_policy = cfg.get("cost_basis_policy", "own_only")
+    active_policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
     allowed_types = taxpolicy.POLICIES.get(active_policy, {"own"})
 
     by_type: dict[str, float] = {}
@@ -328,7 +329,7 @@ def lots_values(conn: sqlite3.Connection, cfg: dict) -> dict:
 
     tax_year = cfg.get("tax_year") or datetime.now().year
     policies_result = taxpolicy.compute_all_policies(conn, cfg, year=tax_year)
-    active = policies_result.get(active_policy, policies_result["own_only"])
+    active = policies_result.get(active_policy, policies_result[DEFAULT_COST_BASIS_POLICY])
 
     return {
         "lots_total_qty": sum(by_type.values()),
@@ -368,8 +369,8 @@ def pit38_values(conn: sqlite3.Connection, cfg: dict) -> dict:
     mnożyć sensorów bez potrzeby."""
     year = cfg.get("tax_year") or datetime.now().year
     report = taxpit38.annual_report(conn, cfg, year)
-    active_policy = cfg.get("cost_basis_policy", "own_only")
-    active = report["policies"].get(active_policy, report["policies"]["own_only"])
+    active_policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
+    active = report["policies"].get(active_policy, report["policies"][DEFAULT_COST_BASIS_POLICY])
 
     return {
         "pit38_income_pln": active["income_pln"],

@@ -24,6 +24,7 @@ from . import lots as taxlots
 from . import losses as taxlosses
 from . import policy as taxpolicy
 from . import trace as taxtrace
+from ..settings import DEFAULT_COST_BASIS_POLICY
 
 
 class TargetUnreachableError(Exception):
@@ -52,7 +53,7 @@ def _apply_policies(plan: list[dict], revenue_pln: float, cfg: dict
             "legal_basis_pl": taxpolicy.LEGAL_BASIS_PL[name],
         }
 
-    active_policy = cfg.get("cost_basis_policy", "own_only")
+    active_policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
     active_tax_pln = policies[active_policy]["tax_pln"]
     for data in policies.values():
         data["delta_vs_active_pln"] = round(data["tax_pln"] - active_tax_pln, 2)
@@ -146,7 +147,7 @@ def annual_tax_breakdown(conn: sqlite3.Connection, cfg: dict, year: int,
     to inline `advisor.py::optimize_sale_timing` i `exit_plan` — jedno miejsce zamiast
     dwóch identycznych par wywołań."""
     if policy is None:
-        policy = cfg.get("cost_basis_policy", "own_only")
+        policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
     tax_rate = cfg.get("pl_capital_gains_tax_pct", 19.0) / 100
 
     base_income_pln = taxpolicy.compute_all_policies(conn, cfg, year=year)[policy]["income_pln"]
@@ -209,7 +210,7 @@ def solve_for_net(conn: sqlite3.Connection, cfg: dict, target_net_pln: float,
             f"Brak kursu NBP dla dnia {sale_date} (spróbuj ponownie później)")
     nbp_rate, _nbp_rate_date = rate
 
-    active_policy = cfg.get("cost_basis_policy", "own_only")
+    active_policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
     allowed_types = taxpolicy.POLICIES[active_policy]
     tax_rate = cfg.get("pl_capital_gains_tax_pct", 19.0) / 100
     year = int(sale_date[:4])

@@ -65,6 +65,10 @@ SETTINGS_TYPES: dict[str, type] = {
 # ENV z /data/options.json (patrz run.sh), żeby nie duplikować sekretów
 # w dwóch miejscach i nie ryzykować ich ujawnienia przez API ustawień w UI.
 
+# Domyślna polityka kosztu nabycia — jedyne źródło prawdy; zapasowe wartości w pakiecie
+# importują tę stałą (nie wpisywać literału polityki).
+DEFAULT_COST_BASIS_POLICY = "own_plus_drip"
+
 DEFAULTS: dict[str, object] = {
     "poll_interval_minutes": 10,
     "history_backfill_years": 5,
@@ -93,7 +97,7 @@ DEFAULTS: dict[str, object] = {
     "position_qty": 0.0,
     "avg_cost_eur": 0.0,
     "broker_fee_pct": 0.0,
-    "cost_basis_policy": "own_plus_drip",
+    "cost_basis_policy": DEFAULT_COST_BASIS_POLICY,
     "espp_match_pct": 50.0,
     "finnish_withholding_pct": 35.0,
     "treaty_withholding_pct": 15.0,

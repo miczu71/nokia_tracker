@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from .. import breakdown as bd
 from ..tax import trace as taxtrace
+from ..settings import DEFAULT_COST_BASIS_POLICY
 
 
 def sale_detail(conn, cfg: dict, s, *, ctx: "bd.BreakdownCtx | None" = None) -> dict:
@@ -55,7 +56,7 @@ def sales_view(conn, cfg: dict, year: int | None, *, with_traces: bool = False) 
 
     # Krok 17: pasek KPI nad rejestrem — suma wg AKTYWNEJ polityki kosztu,
     # ta sama, którą pokazuje szczegół każdej sprzedaży.
-    active_policy = cfg.get("cost_basis_policy", "own_only")
+    active_policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
     totals = {
         "count": len(sales),
         "revenue_pln": round(sum(i["detail"]["revenue_pln"] for i in sales), 2),

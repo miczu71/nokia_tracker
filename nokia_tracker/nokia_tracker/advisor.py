@@ -21,6 +21,7 @@ from .tax import grants as grantsm
 from .tax import lots as taxlots
 from .tax import policy as taxpolicy
 from .tax import whatif as taxwhatif
+from .settings import DEFAULT_COST_BASIS_POLICY
 
 # Krok 31: standard branżowy dla ryzyka koncentracji (BofA Private Bank,
 # https://www.privatebank.bankofamerica.com/articles/concentrated-stock-positions.html) —
@@ -174,7 +175,7 @@ def forfeit_summary(conn: sqlite3.Connection, price_eur: float | None = None,
 
 def espp_plan(monthly_eur: float, months: int, price_eur: float,
              eurpln_rate: float | None = None, match_pct: float = 50.0,
-             cost_basis_policy: str = "own_only", tax_pct: float = 19.0,
+             cost_basis_policy: str = DEFAULT_COST_BASIS_POLICY, tax_pct: float = 19.0,
              horizon_date: str | None = None) -> dict:
     """„Ile mi da wpłacanie X EUR/mc przez N miesięcy" — CZYSTA (bez `conn`).
 
@@ -457,7 +458,7 @@ def exit_plan(conn: sqlite3.Connection, cfg: dict, shares_per_period: float,
     # `forfeit_for_quantity` — `_effective_match_rates`).
     restricted = grantsm.restricted_own_lots(conn, today=start_date)
 
-    active_policy = cfg.get("cost_basis_policy", "own_only")
+    active_policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
     allowed_types = taxpolicy.POLICIES[active_policy]
 
     periods: list[dict] = []

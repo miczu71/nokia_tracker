@@ -3,6 +3,7 @@ nie więcej — każde kolejne to koszt). score_news tutaj; daily_analysis
 dochodzi w kroku 7 razem z prognozami/rekomendacją.
 """
 from __future__ import annotations
+from ..settings import DEFAULT_COST_BASIS_POLICY
 
 SCORE_NEWS_SCHEMA = {
     "type": "object",
@@ -201,7 +202,7 @@ def chat_intent_prompt(question: str, context: dict) -> str:
         "pytania parametry (ilość akcji, rok, cena, horyzont) — POMIŃ pole w 'params', "
         "gdy dany parametr nie pada wprost w pytaniu, NIGDY nie zgaduj wartości liczbowej.\n\n"
         f"Dziś: {context['today']}. Lata z danymi podatkowymi w systemie: {years}. "
-        f"Aktywna polityka kosztu nabycia: {context.get('cost_basis_policy', 'own_only')}.\n\n"
+        f"Aktywna polityka kosztu nabycia: {context.get('cost_basis_policy', DEFAULT_COST_BASIS_POLICY)}.\n\n"
         f"Pytanie użytkownika: {question}\n\n"
         "Jeśli pytanie nie pasuje do żadnej znanej intencji (inna spółka, pogawędka, "
         "prośba o poradę niezwiązaną z danymi w systemie), zwróć intent='inne'."

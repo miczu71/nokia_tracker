@@ -9,6 +9,7 @@ import sqlite3
 
 from .tax import lots as taxlots
 from .tax import policy as taxpolicy
+from .settings import DEFAULT_COST_BASIS_POLICY
 
 
 def lots_based_position_values(conn: sqlite3.Connection, cfg: dict, price_eur: float | None,
@@ -34,7 +35,7 @@ def lots_based_position_values(conn: sqlite3.Connection, cfg: dict, price_eur: f
     open_rows = taxlots.open_lots(conn)
     position_qty = sum(r["qty_remaining"] for r in open_rows)
 
-    active_policy = cfg.get("cost_basis_policy", "own_only")
+    active_policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
     allowed = taxpolicy.POLICIES.get(active_policy, {"own"})
     recognized_cost_eur = sum(
         r["price_eur"] * r["qty_remaining"] for r in open_rows if r["lot_type"] in allowed)

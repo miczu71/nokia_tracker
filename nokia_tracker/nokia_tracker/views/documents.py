@@ -23,6 +23,7 @@ from ..tax import policy as taxpolicy
 from .pit38 import waterfall
 from .sales import sale_detail, sales_view
 from .withdrawal import withdrawal_view
+from ..settings import DEFAULT_COST_BASIS_POLICY
 
 # Etap 5 (docs/PLAN_E10_dokumenty.md): powyżej tylu alokacji sprzedaży-lotu w
 # jednym roku dossier NIE renderuje pełnego śladu FIFO per sprzedaż w
@@ -57,7 +58,7 @@ def _trace_failures_out(failures: list) -> list[dict]:
 
 
 def _meta(cfg: dict, *, kind: str, title: str, scope: str) -> dict:
-    active_policy = cfg.get("cost_basis_policy", "own_only")
+    active_policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
     return {
         "kind": kind,
         "title": title,

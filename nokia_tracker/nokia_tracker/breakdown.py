@@ -28,6 +28,7 @@ from .tax import losses as taxlosses
 from .tax import policy as taxpolicy
 from .tax import trace as taxtrace
 from .tax.dividends import compute_dividend_tax
+from .settings import DEFAULT_COST_BASIS_POLICY
 
 _TOLERANCE = 0.01
 _LOT_TYPE_PL = {"own": "własne", "matched": "podarowane", "lti": "LTI",
@@ -676,7 +677,7 @@ def _portfel_cost_basis(conn: sqlite3.Connection, ctx: BreakdownCtx, cfg: dict,
     open_rows = taxlots.open_lots(conn)
     if not open_rows:
         return None
-    allowed = taxpolicy.POLICIES.get(cfg.get("cost_basis_policy", "own_only"), {"own"})
+    allowed = taxpolicy.POLICIES.get(cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY), {"own"})
     relevant = [r for r in open_rows if r["lot_type"] in allowed]
     components = tuple(
         Component(_lot_label(ctx, r["id"], r["acquired_date"]),

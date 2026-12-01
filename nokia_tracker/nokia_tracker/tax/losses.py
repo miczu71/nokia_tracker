@@ -35,6 +35,7 @@ from __future__ import annotations
 import sqlite3
 
 from . import policy as taxpolicy
+from ..settings import DEFAULT_COST_BASIS_POLICY
 
 LOSS_YEARS_WINDOW = 5
 LUMP_SUM_CAP_PLN = 5_000_000.0
@@ -147,7 +148,7 @@ def available_for_year(conn: sqlite3.Connection, cfg: dict, year: int,
     nie są widoczne (patrz `tests/test_tax_losses.py` — izolacja per
     polityka, dokładnie jak w `tax/policy.py`)."""
     if policy is None:
-        policy = cfg.get("cost_basis_policy", "own_only")
+        policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
 
     rows = conn.execute(
         "SELECT id, origin_year, loss_pln FROM tax_loss_carryforward "
@@ -338,7 +339,7 @@ def wizard_steps(conn: sqlite3.Connection, cfg: dict, year: int, report: dict) -
             if has_estimated else "Sekcja G bez szacunków, wszystkie dywidendy zmierzone."),
     })
 
-    avail = available_for_year(conn, cfg, year, policy=cfg.get("cost_basis_policy", "own_only"))
+    avail = available_for_year(conn, cfg, year, policy=cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY))
     losses_done = avail["total_remaining_pln"] <= _EPS_PLN or avail["total_used_this_year_pln"] > 0
     steps.append({
         "key": "losses",

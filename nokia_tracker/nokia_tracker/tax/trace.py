@@ -17,6 +17,7 @@ from datetime import date, timedelta
 
 from ..providers import fx_nbp
 from . import policy as taxpolicy
+from ..settings import DEFAULT_COST_BASIS_POLICY
 
 _WEEKDAY_PL = ["pon", "wt", "śr", "czw", "pt", "sob", "nd"]
 
@@ -219,7 +220,7 @@ def enrich_allocations(conn: sqlite3.Connection, allocations: list[dict], sale_c
             "legal_basis_pl": taxpolicy.LEGAL_BASIS_PL[name],
         }
 
-    active_policy = cfg.get("cost_basis_policy", "own_only")
+    active_policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
     active_tax_pln = policies_out[active_policy]["tax_pln"]
     for data in policies_out.values():
         data["delta_vs_active_pln"] = round(data["tax_pln"] - active_tax_pln, 2)

@@ -37,6 +37,7 @@ from ..tax import policy as taxpolicy
 from ..tax import whatif as taxwhatif
 from . import prompts, provider
 from .errors import AIProviderError
+from ..settings import DEFAULT_COST_BASIS_POLICY
 
 logger = logging.getLogger(__name__)
 
@@ -176,7 +177,7 @@ def _h_ile_zarobilem(conn, cfg, params, ctx):
     title = "Ile zarobiłem"
     pos = portfoliom.position_values_auto(conn, cfg, ctx["price_eur"], ctx["eurpln_rate"])
     year = _resolve_year(params, cfg, ctx["today"])
-    active_policy = cfg.get("cost_basis_policy", "own_only")
+    active_policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
     realized = taxpolicy.compute_all_policies(conn, cfg, year=year)[active_policy]
     lines = [
         _line("Wartość rynkowa", pos["market_value_pln"], "PLN"),
@@ -241,7 +242,7 @@ def _h_pit_za_rok(conn, cfg, params, ctx):
     year = _resolve_year(params, cfg, ctx["today"])
     title = f"PIT-38 za {year}"
     report = taxpit38.annual_report(conn, cfg, year)
-    active_policy = cfg.get("cost_basis_policy", "own_only")
+    active_policy = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
     pol = report["policies"][active_policy]
     lc = report["loss_carryforward"]
     lines = [
@@ -338,7 +339,7 @@ def recognize_intent(conn: sqlite3.Connection, cfg: dict, question: str, ctx: di
                      ) -> tuple[str, dict]:
     prompt = prompts.chat_intent_prompt(question, {
         "today": ctx["today"], "years_with_data": ctx["years_with_data"],
-        "cost_basis_policy": cfg.get("cost_basis_policy", "own_only"),
+        "cost_basis_policy": cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY),
     })
     try:
         parsed = provider.analyze(conn, cfg, "chat_intent", prompt,

@@ -38,6 +38,7 @@ from ..tax import losses as taxlosses
 from ..tax import policy as taxpolicy
 from . import chat, prompts, provider
 from .errors import AIProviderError
+from ..settings import DEFAULT_COST_BASIS_POLICY
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +95,7 @@ def check_vesting(conn: sqlite3.Connection, cfg: dict, ctx: dict) -> dict | None
 
 def check_tax_loss(conn: sqlite3.Connection, cfg: dict, ctx: dict) -> dict | None:
     loss = taxlosses.available_for_year(conn, cfg, ctx["year"])["total_remaining_pln"]
-    policy_name = cfg.get("cost_basis_policy", "own_only")
+    policy_name = cfg.get("cost_basis_policy", DEFAULT_COST_BASIS_POLICY)
     income = taxpolicy.compute_all_policies(conn, cfg, ctx["year"])[policy_name]["income_pln"]
     if not (loss > 0 and income > 0):
         return None

@@ -26,7 +26,7 @@
         <th>Lot</th><th>Typ</th><th class="num">Ilość</th>
         <th class="num">Kurs lotu</th>
         <th class="num">Koszt EUR</th><th class="num">Koszt PLN</th>
-        <th class="num">Przychód PLN</th><th class="num">Dochód PLN</th><th>Uznany w</th>
+        <th class="num">Przychód netto (po prowizji) PLN</th><th class="num">Dochód PLN</th><th>Uznany w</th>
       </tr>
     </thead>
     <tbody>
@@ -47,7 +47,7 @@
         </td>
         <td class="num" data-label="Koszt EUR">{{ '%.2f'|format(a.cost_eur) if a.cost_eur is not none else '—' }}</td>
         <td class="num" data-label="Koszt PLN">{{ '%.2f'|format(a.cost_pln) }}</td>
-        <td class="num" data-label="Przychód PLN">{{ '%.2f'|format(a.revenue_pln) }}</td>
+        <td class="num" data-label="Przychód netto (po prowizji) PLN">{{ '%.2f'|format(a.revenue_pln) }}</td>
         <td class="num" data-label="Dochód PLN">{{ '%.2f'|format(a.income_pln) }}</td>
         <td class="muted wrap" data-label="Uznany w">
           {% for name in a.counted_in %}{{ POLICY_LABELS.get(name, name) }}{% if not loop.last %}, {% endif %}{% endfor %}
@@ -81,7 +81,7 @@
 </p>
 
 <p class="muted">
-  Przychód razem: {{ '%.2f'|format(detail.revenue_eur) }} EUR /
+  Przychód netto (po prowizji) razem: {{ '%.2f'|format(detail.revenue_eur) }} EUR /
   {{ '%.2f'|format(detail.revenue_pln) }} PLN ·
   <strong>na rękę wg aktywnej polityki: {{ '%.2f'|format(detail.net_pln) }} PLN</strong>
   {% if detail.net_eur is not none %}

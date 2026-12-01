@@ -14,6 +14,10 @@
       <span class="doc-stat-value">{{ '%.4f'|format(sale.price_eur) }} EUR/akcję</span></div>
     <div class="doc-stat"><span class="doc-stat-label">Prowizja</span>
       <span class="doc-stat-value">{{ '%.2f'|format(sale.fee_eur or 0.0) }} EUR</span></div>
+    <div class="doc-stat"><span class="doc-stat-label">Prowizja PLN</span>
+      <span class="doc-stat-value">{{ '%.2f'|format(detail.fee_pln) }} PLN</span></div>
+    <div class="doc-stat"><span class="doc-stat-label">Przychód brutto PLN</span>
+      <span class="doc-stat-value">{{ '%.2f'|format(detail.gross_pln) }} PLN</span></div>
     <div class="doc-stat highlight"><span class="doc-stat-label">Na rękę (wg aktywnej polityki)</span>
       <span class="doc-stat-value">{{ '%.2f'|format(detail.net_pln) }} PLN</span></div>
   </div>
@@ -48,7 +52,7 @@
 
 <section class="doc-section">
   <h2>Trzy polityki kosztu — porównanie</h2>
-  <p class="muted">Przychód {{ '%.2f'|format(detail.revenue_pln) }} PLN — ten sam dla
+  <p class="muted">Przychód netto (po prowizji) {{ '%.2f'|format(detail.revenue_pln) }} PLN — ten sam dla
     wszystkich polityk (różnią się tylko tym, które loty liczą jako koszt).</p>
   <table class="doc-table">
     <thead>

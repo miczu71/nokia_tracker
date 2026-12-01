@@ -266,3 +266,14 @@ def test_alloc_detail_sale_fx_does_not_scale_with_lot_count(client, seed, _fake_
 
     html = client.get("/sales").get_data(as_text=True)
     assert html.count("sprzedaż: 2024-06-01") == 2
+
+
+def test_sales_page_shows_net_gross_and_fee_labels(client, seed, _fake_nbp_rate):
+    # E3: przychód po prowizji nazwany „netto”, obok brutto i prowizja PLN.
+    seed.lot("2024-01-10", 10, 5.0)
+    seed.sale("2024-06-01", 4, 8.0, fee_eur=1.0)
+
+    html = client.get("/sales").get_data(as_text=True)
+    assert "Przychód netto PLN" in html
+    assert "Przychód brutto PLN" in html
+    assert "Prowizja PLN" in html

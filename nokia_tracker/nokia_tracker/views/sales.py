@@ -29,6 +29,15 @@ def sale_detail(conn, cfg: dict, s, *, ctx: "bd.BreakdownCtx | None" = None) -> 
         reported = {"reported_revenue_pln": s["reported_revenue_pln"],
                     "reported_cost_pln": s["reported_cost_pln"]}
     detail = taxtrace.enrich_allocations(conn, allocations, sale_ctx, cfg, reported)
+    # E3: prowizja i przychód brutto obok netto (`revenue_pln` jest PO prowizji).
+    # Ręczne `reported_*` pomijają prowizję — jak `tax/pit38.py::_add_sale_fees`.
+    if reported is not None or not s["nbp_rate"] or not s["fee_eur"]:
+        fee_pln = 0.0
+    else:
+        fee_pln = round(s["fee_eur"] * s["nbp_rate"], 2)
+    detail["fee_pln"] = fee_pln
+    detail["gross_pln"] = (detail["revenue_pln"] if reported is not None
+                           else round(detail["revenue_pln"] + fee_pln, 2))
     sale_dict = dict(s)
     item = {"sale": sale_dict, "detail": detail}
     if ctx is not None:
@@ -67,5 +76,7 @@ def sales_view(conn, cfg: dict, year: int | None, *, with_traces: bool = False) 
         "tax_pln": round(sum(
             i["detail"]["policies"][active_policy]["tax_pln"] for i in sales), 2),
         "net_pln": round(sum(i["detail"]["net_pln"] for i in sales), 2),
+        "fee_pln": round(sum(i["detail"]["fee_pln"] for i in sales), 2),
+        "gross_pln": round(sum(i["detail"]["gross_pln"] for i in sales), 2),
     }
     return {"sales": sales, "totals": totals}

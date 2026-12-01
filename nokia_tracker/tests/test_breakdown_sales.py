@@ -143,3 +143,39 @@ def test_sales_view_output_unchanged_by_with_traces_flag(conn, seed):
     assert without["sales"][0]["detail"] == with_traces["sales"][0]["detail"]
     assert "traces" not in without["sales"][0]
     assert "traces" in with_traces["sales"][0]
+
+
+# E3 (brutto/netto poza PIT-38): `fee_pln` i `gross_pln` obok `revenue_pln`
+# (przychód PO prowizji). Kwoty zmyślone, kurs NBP stub = 4.0 (fixture wyżej).
+
+def test_gross_pln_minus_fee_pln_equals_net_revenue(conn, seed):
+    from nokia_tracker.views.sales import sales_view
+
+    seed.lot("2020-01-01", 100.0, 3.0, source="manual")
+    seed.sale("2026-07-28", 10.0, 8.0, fee_eur=2.0)
+    cfg = settingsm.get_settings(conn)
+    view = sales_view(conn, cfg, None)
+
+    item = view["sales"][0]
+    assert item["detail"]["fee_pln"] == 8.0  # 2.0 EUR * kurs 4.0
+    assert round(item["detail"]["gross_pln"] - item["detail"]["fee_pln"], 2) == item["detail"]["revenue_pln"]
+    assert view["totals"]["fee_pln"] == 8.0
+    assert view["totals"]["gross_pln"] == round(item["detail"]["revenue_pln"] + 8.0, 2)
+    assert round(view["totals"]["gross_pln"] - view["totals"]["fee_pln"], 2) == (
+        view["totals"]["revenue_pln"])
+
+
+def test_reported_sale_has_zero_fee_and_gross_equals_revenue(conn, seed):
+    from nokia_tracker.views.sales import sales_view
+
+    seed.lot("2020-01-01", 100.0, 3.0, source="manual")
+    seed.sale("2026-07-28", 10.0, 8.0, fee_eur=2.0)
+    conn.execute("UPDATE sales SET reported_revenue_pln = 999.0, "
+                 "reported_cost_pln = 111.0")
+    conn.commit()
+    cfg = settingsm.get_settings(conn)
+    view = sales_view(conn, cfg, None)
+
+    item = view["sales"][0]
+    assert item["detail"]["fee_pln"] == 0.0
+    assert item["detail"]["gross_pln"] == item["detail"]["revenue_pln"]

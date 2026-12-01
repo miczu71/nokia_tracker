@@ -78,7 +78,7 @@
     {{ stat('Brutto', result.gross_eur|money(2), 'EUR') }}
     {% endcall %}
     {% call traced(result.traces.get('wyplata.revenue_pln')) %}
-    {{ stat('Przychód', result.revenue_pln|money, 'zł') }}
+    {{ stat('Przychód netto (po prowizji)', result.revenue_pln|money, 'zł') }}
     {% endcall %}
     {% call traced(result.traces.get('wyplata.cost_fifo')) %}
     {{ stat('Koszt FIFO', result.cost_fifo_pln|money, 'zł') }}

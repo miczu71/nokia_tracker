@@ -20,7 +20,9 @@
   <div class="card-title">Podsumowanie {{ year or 'wszystkie lata' }}</div>
   <div class="grid stats">
     {{ stat('Sprzedaże', totals.count) }}
-    {{ stat('Przychód', '%.0f'|format(totals.revenue_pln), 'PLN') }}
+    {{ stat('Przychód netto', '%.0f'|format(totals.revenue_pln), 'PLN') }}
+    {{ stat('Prowizja', '%.0f'|format(totals.fee_pln), 'PLN') }}
+    {{ stat('Przychód brutto', '%.0f'|format(totals.gross_pln), 'PLN') }}
     {{ stat('Koszt', '%.0f'|format(totals.cost_pln), 'PLN') }}
     {{ stat('Dochód', '%.0f'|format(totals.income_pln), 'PLN') }}
     {{ stat('Podatek', '%.0f'|format(totals.tax_pln), 'PLN') }}
@@ -38,7 +40,8 @@
       <thead>
         <tr>
           <th></th><th>Data</th><th class="num">Ilość</th>
-          <th class="num">Przychód PLN</th>
+          <th class="num">Przychód netto PLN</th>
+          <th class="num">Prowizja PLN</th><th class="num">Przychód brutto PLN</th>
           <th class="num">Koszt PLN</th><th class="num">Dochód PLN</th>
           <th class="num">Podatek PLN</th><th class="num">Na rękę PLN</th><th class="no-print"></th>
         </tr>
@@ -57,11 +60,13 @@
             {{ '%.4f'|format(item.sale.quantity) }}
             {% endcall %}
           </td>
-          <td class="num" data-label="Przychód PLN">
+          <td class="num" data-label="Przychód netto PLN">
             {% call traced(item.traces.get('sprzedaz.revenue_pln')) %}
             {{ '%.2f'|format(item.detail.revenue_pln) }}
             {% endcall %}
           </td>
+          <td class="num" data-label="Prowizja PLN">{{ '%.2f'|format(item.detail.fee_pln) }}</td>
+          <td class="num" data-label="Przychód brutto PLN">{{ '%.2f'|format(item.detail.gross_pln) }}</td>
           <td class="num" data-label="Koszt PLN">
             {% call traced(item.traces.get('sprzedaz.cost')) %}
             {{ '%.2f'|format(active_data.cost_pln) }}
@@ -95,7 +100,7 @@
           </td>
         </tr>
         <tr class="row-detail" id="sale-{{ item.sale.id }}" hidden>
-          <td colspan="9">
+          <td colspan="11">
             <div class="row-detail-inner">
               {% set detail = item.detail %}
               {% include "_alloc_detail.html" %}

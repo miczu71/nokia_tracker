@@ -26,7 +26,7 @@
     <table class="table">
       <thead>
         <tr>
-          <th>Polityka</th><th class="num">Przychód PLN</th><th class="num">Koszt PLN</th>
+          <th>Polityka</th><th class="num">Przychód netto (po prowizji) PLN</th><th class="num">Koszt PLN</th>
           <th class="num">Dochód PLN</th><th class="num">Podatek PLN</th>
           <th class="num">Różnica vs aktywna</th><th>Podstawa prawna</th>
         </tr>
@@ -37,7 +37,7 @@
           <td data-label="Polityka">{{ policy_labels.get(name, name) }}
             {% if name == cfg.cost_basis_policy %}<span class="badge saved">aktywna</span>{% endif %}
           </td>
-          <td class="num" data-label="Przychód PLN">{{ '%.2f'|format(data.revenue_pln) }}</td>
+          <td class="num" data-label="Przychód netto (po prowizji) PLN">{{ '%.2f'|format(data.revenue_pln) }}</td>
           <td class="num" data-label="Koszt PLN">{{ '%.2f'|format(data.cost_pln) }}</td>
           <td class="num" data-label="Dochód PLN">{{ '%.2f'|format(data.income_pln) }}</td>
           <td class="num" data-label="Podatek PLN">{{ '%.2f'|format(data.tax_pln) }}</td>

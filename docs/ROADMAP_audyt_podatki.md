@@ -20,7 +20,13 @@ Raport z audytu (z danymi) jest poza repo. Tu tylko kroki w kodzie.
   Po publikacji wzoru za 2026 (początek 2027) zweryfikować pozycje ponownie (`docs/PLAN_audyt_podatki_E4.md`).
 - [x] simplify i code-review (+ ciche błędy, testy, bezpieczeństwo: czysto), poprawki w kodzie. Testy PIT-38:
   59 passed. Pełny pytest po poprawkach JESZCZE NIE uruchomiony.
-- [ ] Wydanie: pełny pytest → release 1.1.0 (CHANGELOG obejmuje E2–E4 i poprawki z review) → weryfikacja na żywo.
+- [x] Wydanie 1.1.0 (2026-12-01). Pełny pytest: 1475 passed, 7 skipped, 2 failed: test PDF przechodzi
+  z `requirements-pdf.txt`, test wykresu miał sztywne daty (poprawiony; powiązane pliki: 91 passed). Na żywo:
+  strona i CSV za 2023–2025 identyczne jak przed aktualizacją, 2026 zgodne z E0, „Gotówka” = poz. 51, konsola
+  bez błędów. Otwarte (decyzja usera): przełączenie produkcji na `own_plus_drip`.
+
+Zauważone przy weryfikacji, niepoprawione: na stronie PIT-38 kafelki w groszach nie sumują się do „Razem do
+zapłaty” (poz. 51, pełne złote); rząd przycisków eksportu wystaje na telefonie (było przed 1.1.0).
 
 Świadomie niezrobione (do raportu wydania): pozycje formularza wypisane w 4 miejscach (karta, kafelki, dossier,
 eksporty); przychód brutto tylko w PIT-38, inne widoki netto; fallbacki `own_only` w `.get()` poza formularzem

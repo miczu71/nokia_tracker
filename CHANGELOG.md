@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.1] - 2026-12-01
+
+Liczby się nie zmieniają.
+
+### Zmieniono
+- Od 2026 karta „Do wpisania w deklarację” i dokumentacja roczna pokazują tylko pozycje z formularza PIT-38,
+  z jego precyzją. Eksport CSV/XLSX ma nagłówek „Do wpisania w deklaracji” i zawiera wszystkie pozycje.
+- Poza PIT-38 przychód po prowizji jest nazwany „netto (po prowizji)”.
+- Zapasowa polityka kosztu (gdy brak klucza w ustawieniach) to `own_plus_drip`.
+
+### Dodano
+- Rejestr i dokument sprzedaży pokazują prowizję w PLN i przychód brutto. Przy sprzedaży z ręcznie wpisanymi
+  wartościami prowizja nie jest doliczana (jak w PIT-38).
+
+### Poprawiono
+- Telefon: przyciski eksportu PIT-38 się zawijają, menu „Dane” mieści się na ekranie.
+
 ## [1.1.0] - 2026-12-01
 
 Lata do 2025 włącznie liczą się i wyświetlają jak dotąd.

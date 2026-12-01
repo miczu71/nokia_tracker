@@ -102,7 +102,7 @@ def filing_guide(policy: dict, section_g: dict, filing: dict,
                 "sprzedaże z roku, z prowizją")
             add(pos_cost, f"{row} — koszty", money(cost),
                 "koszt nabycia wg aktywnej polityki i prowizja")
-        income = round(revenue - cost, 2)
+        income = policy["income_pln"]
         if income >= 0:
             add("28", "Dochód", money(income), "poz. 26 − poz. 27")
         else:

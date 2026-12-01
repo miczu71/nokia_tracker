@@ -377,9 +377,7 @@ def test_pit38_guide_shows_loss_in_position_29(db_path, seed, _fake_nbp_rate_pit
 
 def test_pit38_guide_dividend_positions(db_path, seed, _fake_nbp_rate_pit38):
     # brutto 100 EUR * 4 = 400 PLN; 19% = 76, zaliczenie 15% = 60, poz. 49 = 16
-    from nokia_tracker.tax import dividends as taxdiv
-
-    taxdiv.add_dividend(seed.conn, "2026-05-01", 100, 100.0, 35.0)
+    seed.dividend("2026-05-01", 100.0, withholding_pct=35.0)
     seed.conn.commit()
 
     amounts = _guide_amounts(db_path, 2026)

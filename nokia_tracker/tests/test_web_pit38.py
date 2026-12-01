@@ -333,3 +333,70 @@ def test_pit38_before_2026_has_no_filing_block(client, seed, _fake_nbp_rate_pit3
 
     assert "pełne złote" not in page
     assert "Do wpisania (pelne zl)" not in csv_text
+
+
+# --- E4: karta „Jak wypełnić PIT-38” (lata od 2026) ---
+
+def _guide_amounts(db_path, year):
+    from nokia_tracker import settings as settingsm
+    from nokia_tracker.tax import pit38 as taxpit38
+
+    conn = dbm.get_conn(db_path)
+    report = taxpit38.annual_report(conn, settingsm.get_settings(conn), year)
+    conn.close()
+    return {step["pos"]: step["amount"] for step in report["guide"] or []}
+
+
+def test_pit38_guide_lists_positions_for_gain(client, db_path, seed, _fake_nbp_rate_pit38):
+    # przychód 10*8*4=320, koszt 10*5*4=200, dochód 120, podatek 22.80 -> 23
+    seed.lot("2026-01-10", 10, 5.0)
+    seed.sale("2026-06-01", 10, 8.0)
+
+    amounts = _guide_amounts(db_path, 2026)
+
+    assert amounts == {
+        "22": "320.00", "23": "200.00", "26": "320.00", "27": "200.00",
+        "28": "120.00", "31": "120", "32": "19%", "33": "22.80",
+        "34": "0", "35": "23", "51": "23"}
+    html = client.get("/pit38?year=2026").get_data(as_text=True)
+    assert "Jak wypełnić PIT-38" in html
+    assert "przed upływem terminu" in html
+    assert "sprawdź wzór" not in html
+
+
+def test_pit38_guide_shows_loss_in_position_29(db_path, seed, _fake_nbp_rate_pit38):
+    seed.lot("2026-01-10", 10, 8.0)
+    seed.sale("2026-06-01", 10, 5.0)
+
+    amounts = _guide_amounts(db_path, 2026)
+
+    assert amounts["29"] == "120.00"
+    assert "28" not in amounts
+    assert amounts["31"] == "0"
+
+
+def test_pit38_guide_dividend_positions(db_path, seed, _fake_nbp_rate_pit38):
+    # brutto 100 EUR * 4 = 400 PLN; 19% = 76, zaliczenie 15% = 60, poz. 49 = 16
+    from nokia_tracker.tax import dividends as taxdiv
+
+    taxdiv.add_dividend(seed.conn, "2026-05-01", 100, 100.0, 35.0)
+    seed.conn.commit()
+
+    amounts = _guide_amounts(db_path, 2026)
+
+    assert amounts == {"47": "76.00", "48": "60.00", "49": "16", "51": "16"}
+
+
+def test_pit38_guide_absent_before_2026(client, db_path, seed, _fake_nbp_rate_pit38):
+    seed.lot("2025-01-10", 10, 5.0)
+    seed.sale("2025-06-01", 10, 8.0)
+
+    assert _guide_amounts(db_path, 2025) == {}
+    assert "Jak wypełnić PIT-38" not in client.get("/pit38?year=2025").get_data(as_text=True)
+
+
+def test_pit38_guide_warns_to_check_form_after_2026(client, seed, _fake_nbp_rate_pit38):
+    seed.lot("2027-01-10", 10, 5.0)
+    seed.sale("2027-06-01", 10, 8.0)
+
+    assert "sprawdź wzór" in client.get("/pit38?year=2027").get_data(as_text=True)

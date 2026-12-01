@@ -227,9 +227,13 @@ Newsy i AI ciągną z zewnętrznych usług, których dostępność nie jest gwar
 ## Silnik podatkowy PIT-38
 
 **Od roku 2026** raport ma układ formularza: przychód brutto i prowizja w kosztach, kwoty do wpisania
-w pełnych złotych z numerami pozycji (wg wzoru za 2025), PIT/ZG oznaczony jako niewymagany (art. 13
+w pełnych złotych z numerami pozycji (wg wzoru PIT-38 (18) za 2025 i 2026), PIT/ZG oznaczony jako niewymagany (art. 13
 ust. 5 umowy Polska–Finlandia). Lata do 2025 włącznie liczą się i wyświetlają jak dotąd. Rok i kurs NBP
 dywidendy pochodzą od record date, bo wyciągi Computershare nie zawierają daty wypłaty.
+
+Od 2026 strona „PIT-38” ma też kartę **„Jak wypełnić PIT-38”** (także w widoku do druku): co sprawdzić przed
+wypełnieniem, kwoty w kolejności pozycji formularza, czego nie wpisywać i co zrobić po wysłaniu. Dla lat po
+2026 karta ostrzega, że wzór trzeba sprawdzić.
 
 > **To kalkulator pomocniczy, nie doradztwo podatkowe.** Wartości do PIT-38 potwierdź z własnym
 > rozliczeniem lub doradcą. Add-on pokazuje **jak** policzył każdą liczbę (rozwijany ślad obliczeń

@@ -50,6 +50,66 @@
   {% endif %}
 </div>
 
+{% if report.guide %}
+<div class="card">
+  <div class="card-title">Jak wypełnić PIT-38 za {{ year }}</div>
+  {% if report.guide_form_unchecked %}
+  <p class="disclaimer error">⚠️ Pozycje pochodzą z wzoru PIT-38 (18) za 2025 i 2026. Za {{ year }} rok
+    sprawdź wzór i broszurę na podatki.gov.pl przed wpisaniem kwot.</p>
+  {% else %}
+  <p class="muted">Pozycje wg wzoru PIT-38 (18) za 2025 i 2026 oraz broszury MF.</p>
+  {% endif %}
+
+  <p><strong>1. Zanim zaczniesz</strong></p>
+  <ul>
+    <li>Wgrane są wyciągi za cały rok, bez nierozstrzygniętych konfliktów
+      (<a href="{{ url_for('pit38_wizard_get', year=year) }}">kreator rozliczenia</a>).</li>
+    <li>Liczba akcji zgadza się z wyciągiem
+      (<a href="{{ url_for('imports_get') }}">uzgodnienie w Importach</a>).</li>
+    <li>Aktywna polityka kosztu to ta, którą chcesz zastosować:
+      <strong>{{ policy_labels.get(cfg.cost_basis_policy, cfg.cost_basis_policy) }}</strong>.</li>
+    <li>Odliczenie strat z lat ubiegłych jest zapisane w kreatorze (jeśli chcesz je odliczyć).</li>
+    {% if report.section_g.has_estimated %}
+    <li><strong>Część dywidend to szacunek</strong> — sprawdź je ręcznie przed wpisaniem poz. 47 i 48.</li>
+    {% endif %}
+  </ul>
+
+  <p><strong>2. Wpisz kwoty</strong></p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Poz.</th><th>Nazwa</th><th class="num">Kwota</th><th>Skąd</th></tr>
+      </thead>
+      <tbody>
+        {% for step in report.guide %}
+        <tr>
+          <td data-label="Poz."><strong>{{ step.pos }}</strong></td>
+          <td data-label="Nazwa">{{ step.label }}</td>
+          <td data-label="Kwota" class="num">{{ step.amount }}</td>
+          <td data-label="Skąd" class="muted">{{ step.source }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p><strong>3. Czego nie wpisywać</strong></p>
+  <ul>
+    <li>Fińskiego podatku od dywidend w poz. 34 — należy tylko do poz. 48.</li>
+    <li>Dywidend w przychodach ze sprzedaży (poz. 22–27).</li>
+    <li>Przychodu pomniejszonego o prowizję — prowizja jest w kosztach.</li>
+    <li>Załącznika PIT/ZG: niewymagany, liczba załączników (poz. 72) zostaje pusta.</li>
+  </ul>
+
+  <p><strong>4. Po wysłaniu</strong></p>
+  <ul>
+    <li>Wpłać kwotę z poz. 51 przed upływem terminu złożenia zeznania.</li>
+    <li>Zapisz dokumentację za ten rok (przyciski „Dokumentacja” u góry strony) jako dowód obliczeń.</li>
+    <li><a href="{{ url_for('pit38_wizard_get', year=year) }}">Zamknij rok w kreatorze</a>.</li>
+  </ul>
+</div>
+{% endif %}
+
 {% if waterfall_pit38.revenue %}
 <div class="card">
   <div class="card-title">Waterfall — Poz. C (wg aktywnej polityki)</div>

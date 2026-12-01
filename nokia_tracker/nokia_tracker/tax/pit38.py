@@ -50,7 +50,7 @@ FORM_LAYOUT_FROM_YEAR = 2026
 
 FOREIGN_TAX_WARNING_PL = (
     "Fińskiego podatku od dywidend nie wpisuj w poz. 34 (podatek od sprzedaży "
-    "akcji) — należy wyłącznie do poz. 48. Numery pozycji wg wzoru PIT-38 za 2025."
+    "akcji) — należy wyłącznie do poz. 48. Numery pozycji wg wzoru PIT-38 (18) za 2025 i 2026."
 )
 
 
@@ -77,6 +77,59 @@ def whole_zloty(value: float) -> int:
     """Art. 63 §1 Ordynacji: końcówki poniżej 50 gr pomija się, od 50 gr
     zaokrągla w górę (`round()` zaokrągla 2.5 do 2, stąd Decimal)."""
     return int(Decimal(str(round(value, 2))).quantize(Decimal("1"), ROUND_HALF_UP))
+
+
+# Ostatni rok, który wzór PIT-38 (18) obejmuje wg MF.
+FORM_CHECKED_UNTIL_YEAR = 2026
+
+
+def filing_guide(policy: dict, section_g: dict, filing: dict,
+                 used_loss_pln: float, tax_rate: float) -> list[dict]:
+    """Kroki „co wpisać” w kolejności pozycji formularza. Sprzedaż i dywidendy
+    pojawiają się tylko wtedy, gdy w roku były."""
+    steps: list[dict] = []
+
+    def add(pos: str, label: str, amount: str, source: str) -> None:
+        steps.append({"pos": pos, "label": label, "amount": amount, "source": source})
+
+    def money(value: float) -> str:
+        return f"{value:.2f}"
+
+    revenue, cost = policy["revenue_pln"], policy["cost_pln"]
+    if revenue or cost:
+        for pos_revenue, pos_cost, row in (("22", "23", "Inne przychody"), ("26", "27", "Razem")):
+            add(pos_revenue, f"{row} — przychód", money(revenue),
+                "sprzedaże z roku, z prowizją")
+            add(pos_cost, f"{row} — koszty", money(cost),
+                "koszt nabycia wg aktywnej polityki i prowizja")
+        income = round(revenue - cost, 2)
+        if income >= 0:
+            add("28", "Dochód", money(income), "poz. 26 − poz. 27")
+        else:
+            add("29", "Strata", money(-income), "poz. 27 − poz. 26")
+        if used_loss_pln:
+            add("30", "Straty z lat ubiegłych", money(used_loss_pln),
+                "odliczenie zapisane w kreatorze")
+        add("31", "Podstawa obliczenia podatku", str(filing["tax_base_pln"]),
+            "poz. 28 − poz. 30, pełne złote")
+        add("32", "Stawka podatku", f"{tax_rate * 100:g}%", "ustawienia add-onu")
+        add("33", "Podatek od dochodów", money(filing["tax_base_pln"] * tax_rate),
+            "poz. 31 × poz. 32")
+        add("34", "Podatek zapłacony za granicą (od sprzedaży)",
+            str(filing["foreign_tax_on_sales_pln"]),
+            "od sprzedaży akcji nie ma podatku zagranicznego")
+        add("35", "Podatek należny", str(filing["tax_pln"]),
+            "poz. 33 − poz. 34, pełne złote")
+    if section_g["dividend_count"]:
+        add("47", "19% od dywidend zagranicznych", money(filing["dividend_tax_19_pln"]),
+            "dywidendy brutto w PLN × 19%")
+        add("48", "Podatek zapłacony w Finlandii", money(filing["dividend_credit_pln"]),
+            "najwyżej stawka z umowy (15%), nie więcej niż poz. 47")
+        add("49", "Różnica do zapłaty od dywidend", str(filing["dividend_due_pln"]),
+            "poz. 47 − poz. 48, pełne złote")
+    add("51", "Podatek do zapłaty", str(filing["total_pln"]),
+        "formularz: poz. 35 + 45 + 46 + 49 − 50; add-on liczy tylko 35 i 49")
+    return steps
 
 
 def _add_sale_fees(conn: sqlite3.Connection, policies: dict, year: int) -> None:
@@ -188,15 +241,22 @@ def annual_report(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
     total_due_pln = round(tax_after_loss_pln + section_g["pl_tax_due_pln"], 2)
 
     filing = None
+    guide = None
     if form_layout:
         tax_base = whole_zloty(income_after_loss_pln)
         tax = whole_zloty(tax_base * tax_rate)
-        dividend_due = whole_zloty(section_g["pl_tax_due_pln"])
+        # Jak na formularzu: poz. 47 − poz. 48, nie suma dopłat z wierszy.
+        dividend_due = whole_zloty(
+            max(0.0, section_g["belka_pln"] - section_g["credit_pln"]))
         filing = {"tax_base_pln": tax_base, "foreign_tax_on_sales_pln": 0,
                   "tax_pln": tax,
                   "dividend_tax_19_pln": section_g["belka_pln"],
                   "dividend_credit_pln": section_g["credit_pln"],
                   "dividend_due_pln": dividend_due, "total_pln": tax + dividend_due}
+        data = policies[active_policy]
+        # Rok bez zdarzeń nie ma czego wpisywać.
+        if data["revenue_pln"] or data["cost_pln"] or section_g["dividend_count"]:
+            guide = filing_guide(data, section_g, filing, used_this_year_pln, tax_rate)
 
     loss_carryforward = {
         **loss_info,
@@ -220,4 +280,6 @@ def annual_report(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
         "loss_carryforward": loss_carryforward,
         "total_due_pln": total_due_pln,
         "filing": filing,
+        "guide": guide,
+        "guide_form_unchecked": year > FORM_CHECKED_UNTIL_YEAR,
     }

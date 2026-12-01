@@ -15,11 +15,9 @@ Raport z audytu (z danymi) jest poza repo. Tu tylko kroki w kodzie.
 - [x] E3 — domyślna polityka kosztu `own_plus_drip` (tylko świeże instalacje; baza trzyma starą wartość).
   Pełny pytest: 1464 passed, 7 skipped, 2 failed (te same co przed zmianą). Przełączenie na produkcji w UI
   po zgodzie usera, przy weryfikacji wydania: najpierw porównać rok 2025 dla obu polityk.
-- [ ] E4 — karta „Jak wypełnić PIT-38” na stronie PIT-38 (od 2026), także w widoku do druku (zgoda usera
-  2026-12-01): lista kontrolna przed wypełnieniem, kroki w kolejności formularza (pozycja, kwota, skąd), czego
-  nie wpisywać, co po wysłaniu. Pozycje i kroki tylko z oficjalnego wzoru i broszury, z zaznaczeniem rocznika;
-  po publikacji wzoru za 2026 (początek 2027) zweryfikować ponownie.
-  Szczegóły i źródła: `docs/PLAN_audyt_podatki_E4.md` (MF podaje wzór 18 jako obowiązujący za 2025 i 2026).
+- [x] E4 — karta „Jak wypełnić PIT-38” na stronie PIT-38 (od 2026), także w druku; poz. 49 z 47 − 48. Testy
+  PIT-38, dossier i eksportów: 73 passed, 2 skipped; podgląd mobilny bez błędów konsoli. Pełny pytest przy wydaniu.
+  Po publikacji wzoru za 2026 (początek 2027) zweryfikować pozycje ponownie (`docs/PLAN_audyt_podatki_E4.md`).
 - [ ] Wydanie: simplify → code-review → release 1.1.0 → weryfikacja na żywo.
 
 ## Ograniczenia

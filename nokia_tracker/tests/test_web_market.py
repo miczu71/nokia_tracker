@@ -34,17 +34,22 @@ def test_chart_api_returns_points_for_every_range(client, range_key):
 
 
 def test_chart_api_returns_seeded_daily_points(tmp_path):
+    from datetime import date, timedelta
+
     from nokia_tracker import db as dbm
     from nokia_tracker.models import Candle
     from nokia_tracker.quotes import ensure_instrument, upsert_candles
 
     db_path = str(tmp_path / "chart.db")
+    # Daty względne: sztywne wypadały po 3 miesiącach poza zakres "3m".
+    older, newer = [(date.today() - timedelta(days=d)).isoformat() + "T00:00:00+00:00"
+                    for d in (30, 16)]
     conn = dbm.get_conn(db_path)
     dbm.migrate(conn)
     iid = ensure_instrument(conn, "NOKIA.HE", "Nokia Oyj", "EUR", "primary")
     upsert_candles(conn, iid, "daily", [
-        Candle(ts="2026-07-01T00:00:00+00:00", close=9.0),
-        Candle(ts="2026-07-15T00:00:00+00:00", close=9.5),
+        Candle(ts=older, close=9.0),
+        Candle(ts=newer, close=9.5),
     ])
     conn.close()
 
@@ -52,7 +57,7 @@ def test_chart_api_returns_seeded_daily_points(tmp_path):
     with app.test_client() as c:
         data = c.get("/api/chart?range=3m").get_json()
         assert data["points"] == [
-            ["2026-07-01T00:00:00+00:00", 9.0], ["2026-07-15T00:00:00+00:00", 9.5]]
+            [older, 9.0], [newer, 9.5]]
 
 
 def test_chart_api_defaults_to_3m_for_unknown_range(client):

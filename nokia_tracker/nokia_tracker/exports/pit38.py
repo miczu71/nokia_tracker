@@ -12,11 +12,30 @@ import io
 import openpyxl
 
 
+def _filing_rows(report: dict) -> list[list]:
+    filing = report.get("filing")
+    if not filing:
+        return []
+    return [["Do wpisania (pelne zl)"],
+            ["Podstawa PLN (poz. 31)", filing["tax_base_pln"]],
+            ["Podatek zagraniczny od sprzedazy (poz. 34)",
+             filing["foreign_tax_on_sales_pln"]],
+            ["Podatek od sprzedazy PLN (poz. 35)", filing["tax_pln"]],
+            ["19% od dywidend PLN (poz. 47)", filing["dividend_tax_19_pln"]],
+            ["Podatek finski, max 15% PLN (poz. 48)", filing["dividend_credit_pln"]],
+            ["Doplata od dywidend PLN (poz. 49)", filing["dividend_due_pln"]],
+            ["Razem PLN (poz. 51)", filing["total_pln"]],
+            [report["foreign_tax_warning_pl"]],
+            [report["pit_zg"]["note_pl"]],
+            []]
+
+
 def to_csv(year: int, report: dict, trace_rows: list[dict]) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["PIT-38", year])
     w.writerow([])
+    w.writerows(_filing_rows(report))
     w.writerow(["Polityka", "Przychod PLN", "Koszt PLN", "Dochod PLN", "Podatek PLN"])
     for name, data in report["policies"].items():
         w.writerow([name, data["revenue_pln"], data["cost_pln"],
@@ -32,11 +51,12 @@ def to_csv(year: int, report: dict, trace_rows: list[dict]) -> str:
     w.writerow(["Do odzyskania z Vero PLN",
                 report["section_g"]["reclaimable_from_finland_pln"]])
     w.writerow([])
-    w.writerow(["PIT/ZG", "Kraj", report["pit_zg"]["country"]])
-    w.writerow(["Dochod zagraniczny PLN", report["pit_zg"]["foreign_income_pln"]])
-    w.writerow(["Podatek zaplacony za granica PLN",
-                report["pit_zg"]["foreign_tax_paid_pln"]])
-    w.writerow([])
+    if not report.get("filing"):
+        w.writerow(["PIT/ZG", "Kraj", report["pit_zg"]["country"]])
+        w.writerow(["Dochod zagraniczny PLN", report["pit_zg"]["foreign_income_pln"]])
+        w.writerow(["Podatek zaplacony za granica PLN",
+                    report["pit_zg"]["foreign_tax_paid_pln"]])
+        w.writerow([])
     w.writerow(["Slad per lot"])
     w.writerow(["Lot ID", "Data nabycia", "Typ", "Ilosc", "Koszt EUR", "Koszt PLN",
                 "Przychod EUR", "Przychod PLN", "Kurs NBP lotu", "Data kursu lotu",
@@ -55,6 +75,8 @@ def to_xlsx(year: int, report: dict, trace_rows: list[dict]) -> bytes:
     wb = openpyxl.Workbook()
     ws_summary = wb.active
     ws_summary.title = "Podsumowanie"
+    for row in _filing_rows(report):
+        ws_summary.append(row)
     ws_summary.append(
         ["Polityka", "Przychod PLN", "Koszt PLN", "Dochod PLN", "Podatek PLN"])
     for name, data in report["policies"].items():
@@ -67,9 +89,11 @@ def to_xlsx(year: int, report: dict, trace_rows: list[dict]) -> bytes:
     ws_summary.append(["Doplata w PL PLN", report["section_g"]["pl_tax_due_pln"]])
     ws_summary.append(
         ["Do odzyskania z Vero PLN", report["section_g"]["reclaimable_from_finland_pln"]])
-    ws_summary.append([])
-    ws_summary.append(["PIT/ZG", "Kraj", report["pit_zg"]["country"]])
-    ws_summary.append(["Dochod zagraniczny PLN", report["pit_zg"]["foreign_income_pln"]])
+    if not report.get("filing"):
+        ws_summary.append([])
+        ws_summary.append(["PIT/ZG", "Kraj", report["pit_zg"]["country"]])
+        ws_summary.append(
+            ["Dochod zagraniczny PLN", report["pit_zg"]["foreign_income_pln"]])
 
     ws_trace = wb.create_sheet("Ślad per lot")
     ws_trace.append(["Lot ID", "Data nabycia", "Typ", "Ilosc", "Koszt EUR",

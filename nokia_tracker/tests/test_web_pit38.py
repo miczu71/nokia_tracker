@@ -4,9 +4,11 @@
 Etap 3+4 (docs/PLAN_0_28_0_ui_porzadki.md): `POST /lots`/`POST /lots/sell`
 usunięte (zasiew przez `seed`), karta „Co jeśli sprzedam teraz" usunięta z
 /pit38 (dublowała /wyplata gorszą matematyką) — testy `whatif_*` skasowane."""
+import io
 import re
 from datetime import datetime
 
+import openpyxl
 import pytest
 
 from nokia_tracker import db as dbm
@@ -299,3 +301,35 @@ def test_pit38_page_shows_no_loss_message_when_none_available(client):
 def test_pit38_section_g_hidden_when_no_dividends(client):
     html = client.get("/pit38").get_data(as_text=True)
     assert "Brak dywidend w" in html
+
+
+def test_pit38_2026_shows_filing_amounts_in_page_and_exports(
+        client, seed, _fake_nbp_rate_pit38):
+    seed.lot("2026-01-10", 10, 5.0)
+    seed.sale("2026-06-01", 10, 8.0)
+
+    page = client.get("/pit38?year=2026").get_data(as_text=True)
+    csv_text = client.get("/pit38/export.csv?year=2026").get_data(as_text=True)
+    dossier = client.get("/pit38/dokumentacja.html?year=2026").get_data(as_text=True)
+    workbook = openpyxl.load_workbook(
+        io.BytesIO(client.get("/pit38/export.xlsx?year=2026").data))
+    cells = [c for row in workbook["Podsumowanie"].values for c in row]
+
+    assert "pełne złote" in page
+    assert "pełne złote" in dossier
+    assert "Do wpisania (pelne zl)" in csv_text
+    assert "Do wpisania (pelne zl)" in cells
+    for text in (page, dossier, csv_text, " ".join(str(c) for c in cells)):
+        assert "PIT/ZG: niewymagany" in text
+        assert "poz. 34" in text
+
+
+def test_pit38_before_2026_has_no_filing_block(client, seed, _fake_nbp_rate_pit38):
+    seed.lot("2024-01-10", 10, 5.0)
+    seed.sale("2024-06-01", 10, 8.0)
+
+    page = client.get("/pit38?year=2024").get_data(as_text=True)
+    csv_text = client.get("/pit38/export.csv?year=2024").get_data(as_text=True)
+
+    assert "pełne złote" not in page
+    assert "Do wpisania (pelne zl)" not in csv_text

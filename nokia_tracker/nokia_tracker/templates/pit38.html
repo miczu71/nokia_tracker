@@ -33,6 +33,21 @@
     {{ stat('Sekcja G — dopłata w PL', '%.2f'|format(report.section_g.pl_tax_due_pln), 'PLN') }}
     {{ stat('RAZEM DO ZAPŁATY', '%.2f'|format(report.total_due_pln), 'PLN', cls='highlight') }}
   </div>
+  {% if report.filing %}
+  <div class="card-title">Kwoty do wpisania — pełne złote</div>
+  <div class="grid stats">
+    {{ stat('Podstawa (poz. 31)', report.filing.tax_base_pln, 'PLN') }}
+    {{ stat('Podatek zagraniczny od sprzedaży (poz. 34)', report.filing.foreign_tax_on_sales_pln, 'PLN') }}
+    {{ stat('Podatek od sprzedaży (poz. 35)', report.filing.tax_pln, 'PLN') }}
+    {{ stat('19% od dywidend (poz. 47)', '%.2f'|format(report.filing.dividend_tax_19_pln), 'PLN') }}
+    {{ stat('Podatek fiński, max 15% (poz. 48)', '%.2f'|format(report.filing.dividend_credit_pln), 'PLN') }}
+    {{ stat('Dopłata od dywidend (poz. 49)', report.filing.dividend_due_pln, 'PLN') }}
+    {{ stat('Razem (poz. 51)', report.filing.total_pln, 'PLN', cls='highlight') }}
+  </div>
+  <p><strong>{{ report.foreign_tax_warning_pl }}</strong></p>
+  <p class="muted">{{ report.pit_zg.note_pl }}</p>
+  <p class="muted">Przychód zawiera prowizję sprzedaży, a koszt ją odejmuje (w śladzie per lot przychód jest po prowizji).</p>
+  {% endif %}
 </div>
 
 {% if waterfall_pit38.revenue %}
@@ -108,7 +123,7 @@
 </div>
 
 <div class="card">
-  <div class="card-title">Sekcja G — dywidendy zagraniczne (PIT/ZG)
+  <div class="card-title">Sekcja G — dywidendy zagraniczne{% if not report.filing %} (PIT/ZG){% endif %}
     {% if report.section_g.has_estimated %}
     <span class="badge" title="Część kwot poniżej to szacunek (35% u źródła założone) - źródło (wyciąg bez sekcji Dividend (Reinvested)) nie ma rozbicia Gross/Taxes/Fees, patrz /dywidendy">zawiera szacunki</span>
     {% endif %}
@@ -123,12 +138,12 @@
   <p class="muted">
     Zaliczenie traktatowe {{ '%.2f'|format(report.section_g.credit_pln) }} PLN ·
     Belka (19%) {{ '%.2f'|format(report.section_g.belka_pln) }} PLN ·
-    {{ report.section_g.dividend_count }} dywidend w {{ year }} roku ·
+    {{ report.section_g.dividend_count }} dywidend w {{ year }} roku{% if not report.filing %} ·
     PIT/ZG: {{ report.pit_zg.country }} (dochód zagraniczny = brutto powyżej,
-    podatek zapłacony za granicą = pobrane u źródła powyżej — te same kwoty).
+    podatek zapłacony za granicą = pobrane u źródła powyżej — te same kwoty){% endif %}.
   </p>
   {% else %}
-  {{ empty_state('Brak dywidend w ' ~ year ~ ' roku — brak pozycji PIT/ZG do wpisania.') }}
+  {{ empty_state('Brak dywidend w ' ~ year ~ (' roku.' if report.filing else ' roku — brak pozycji PIT/ZG do wpisania.')) }}
   {% endif %}
 </div>
 

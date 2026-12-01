@@ -285,3 +285,69 @@ def test_annual_report_income_after_loss_never_negative(conn):
     assert report["loss_carryforward"]["income_after_loss_pln"] == 0.0
     assert report["loss_carryforward"]["tax_after_loss_pln"] == 0.0
     assert report["total_due_pln"] == 0.0
+
+
+# --- układ jak formularz (od roku 2026; starsze lata bez zmian) ---
+
+def _sale_with_fee(conn, year):
+    lots.add_lot(conn, f"{year}-01-10", "own", 10, 5.0)
+    lots.record_sale(conn, f"{year}-06-01", 10, 8.0, fee_eur=2.0)
+
+
+def test_form_layout_reports_gross_revenue_and_fee_as_cost(conn):
+    _sale_with_fee(conn, 2026)
+
+    report = pit38.annual_report(conn, _base_cfg(), year=2026)
+
+    for data in report["policies"].values():
+        assert data["revenue_pln"] == pytest.approx(320.0)  # 10 * 8 * 4.0
+        assert data["cost_pln"] == pytest.approx(208.0)  # 200 koszt + 8 prowizja
+        assert data["income_pln"] == pytest.approx(112.0)
+
+
+def test_years_before_2026_keep_net_revenue(conn):
+    _sale_with_fee(conn, 2025)
+
+    report = pit38.annual_report(conn, _base_cfg(), year=2025)
+
+    assert report["policies"]["own_only"]["revenue_pln"] == pytest.approx(312.0)
+    assert report["policies"]["own_only"]["cost_pln"] == pytest.approx(200.0)
+    assert report["filing"] is None
+
+
+def test_form_layout_leaves_reported_override_untouched(conn):
+    _sale_with_fee(conn, 2026)
+    conn.execute("UPDATE sales SET reported_revenue_pln = 300, reported_cost_pln = 100")
+
+    report = pit38.annual_report(conn, _base_cfg(), year=2026)
+
+    assert report["policies"]["own_only"]["revenue_pln"] == pytest.approx(300.0)
+    assert report["policies"]["own_only"]["cost_pln"] == pytest.approx(100.0)
+
+
+def test_filing_amounts_are_whole_zloty(conn):
+    _sale_with_fee(conn, 2026)  # dochód 112.00 -> podatek 21.28
+    _add_dividend(conn, "2026-03-15")  # dopłata 16.00
+
+    filing = pit38.annual_report(conn, _base_cfg(), year=2026)["filing"]
+
+    assert filing == {
+        "tax_base_pln": 112, "foreign_tax_on_sales_pln": 0, "tax_pln": 21,
+        "dividend_tax_19_pln": 76.0, "dividend_credit_pln": 60.0,
+        "dividend_due_pln": 16, "total_pln": 37}
+
+
+def test_form_layout_says_pit_zg_not_required(conn):
+    _sale_with_fee(conn, 2026)
+
+    pit_zg = pit38.annual_report(conn, _base_cfg(), year=2026)["pit_zg"]
+
+    assert pit_zg["required"] is False
+    assert pit_zg["foreign_income_pln"] == pytest.approx(112.0)
+    assert pit_zg["foreign_tax_paid_pln"] == 0.0
+    assert "niewymagany" in pit_zg["note_pl"]
+
+
+@pytest.mark.parametrize("value, expected", [(0.49, 0), (0.50, 1), (2.50, 3), (112.49, 112)])
+def test_whole_zloty_rounds_half_up(value, expected):
+    assert pit38.whole_zloty(value) == expected

@@ -21,6 +21,18 @@
     <div class="doc-stat highlight"><span class="doc-stat-label">RAZEM DO ZAPŁATY</span>
       <span class="doc-stat-value">{{ '%.2f'|format(report.total_due_pln) }} PLN</span></div>
   </div>
+  {% if report.filing %}
+  <p>Kwoty do wpisania (pełne złote): podstawa (poz. 31) {{ report.filing.tax_base_pln }} PLN ·
+    podatek zagraniczny od sprzedaży (poz. 34) {{ report.filing.foreign_tax_on_sales_pln }} PLN ·
+    podatek od sprzedaży (poz. 35) {{ report.filing.tax_pln }} PLN ·
+    19% od dywidend (poz. 47) {{ '%.2f'|format(report.filing.dividend_tax_19_pln) }} PLN ·
+    podatek fiński, max 15% (poz. 48) {{ '%.2f'|format(report.filing.dividend_credit_pln) }} PLN ·
+    dopłata od dywidend (poz. 49) {{ report.filing.dividend_due_pln }} PLN ·
+    razem (poz. 51) {{ report.filing.total_pln }} PLN.</p>
+  <p><strong>{{ report.foreign_tax_warning_pl }}</strong></p>
+  <p class="muted">{{ report.pit_zg.note_pl }}</p>
+  <p class="muted">Przychód zawiera prowizję sprzedaży, a koszt ją odejmuje (w śladzie per lot przychód jest po prowizji).</p>
+  {% endif %}
 </section>
 
 <section class="doc-section">
@@ -76,7 +88,7 @@
 </section>
 
 <section class="doc-section">
-  <h2>Sekcja G — dywidendy zagraniczne (PIT/ZG)
+  <h2>Sekcja G — dywidendy zagraniczne{% if not report.filing %} (PIT/ZG){% endif %}
     {% if report.section_g.has_estimated %}<span class="muted">(zawiera szacunki)</span>{% endif %}</h2>
   {% if report.section_g.dividend_count %}
   <div class="doc-stats">
@@ -92,12 +104,12 @@
   <p class="muted">
     Zaliczenie traktatowe {{ '%.2f'|format(report.section_g.credit_pln) }} PLN ·
     Belka (19%) {{ '%.2f'|format(report.section_g.belka_pln) }} PLN ·
-    {{ report.section_g.dividend_count }} dywidend w {{ year }} roku · PIT/ZG:
+    {{ report.section_g.dividend_count }} dywidend w {{ year }} roku{% if not report.filing %} · PIT/ZG:
     {{ report.pit_zg.country }} (dochód zagraniczny = brutto powyżej, podatek
-    zapłacony za granicą = pobrane u źródła powyżej).
+    zapłacony za granicą = pobrane u źródła powyżej){% endif %}.
   </p>
   {% else %}
-  <p class="muted">Brak dywidend w {{ year }} roku — brak pozycji PIT/ZG do wpisania.</p>
+  <p class="muted">Brak dywidend w {{ year }} roku{% if not report.filing %} — brak pozycji PIT/ZG do wpisania{% endif %}.</p>
   {% endif %}
 </section>
 

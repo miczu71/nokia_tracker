@@ -7,7 +7,7 @@ krokach 11-15 bez duplikowania ich logiki:
 - sekcja G (dywidendy): `tax/dividends.py::compute_dividend_tax_pln()` — u
   źródła / zaliczenie traktatowe / Belka / dopłata w PL, na kursie NBP
   zamrożonym na Record Date, zsumowane per rok.
-- PIT/ZG: pochodna sekcji G (Finlandia jako jedyny kraj źródła).
+- PIT/ZG: do 2025 pochodna sekcji G; od 2026 nota „niewymagany”.
 - ślad per lot: `sale_allocations` JOIN `sales`/`lots` — pokazuje DOKŁADNIE,
   który lot ile kosztował i po jakim kursie, żeby dało się zweryfikować
   liczbę, a nie przyjąć ją na wiarę (klauzula z BLUEPRINT §3a).
@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
 
 from . import dividends as taxdiv
 from . import losses as taxlosses
@@ -40,6 +41,57 @@ def years_with_data(conn: sqlite3.Connection) -> list[int]:
     years = {int(r["y"]) for r in rows if r["y"]}
     years.add(datetime.now().year)
     return sorted(years, reverse=True)
+
+# Od tego roku raport ma układ formularza (przychód brutto, prowizja w
+# kosztach, kwoty do wpisania w pełnych złotych). Lata wcześniejsze są już
+# rozliczone i ich liczby się nie zmieniają.
+FORM_LAYOUT_FROM_YEAR = 2026
+
+
+FOREIGN_TAX_WARNING_PL = (
+    "Fińskiego podatku od dywidend nie wpisuj w poz. 34 (podatek od sprzedaży "
+    "akcji) — należy wyłącznie do poz. 48. Numery pozycji wg wzoru PIT-38 za 2025."
+)
+
+
+def _pit_zg_not_required(income_pln: float) -> dict:
+    """Art. 13 ust. 5 UPO PL–FI: zysk ze sprzedaży akcji opodatkowuje tylko
+    Polska, więc nie ma podatku zagranicznego do odliczenia; dywidendy
+    (art. 30a) idą wyłącznie do części G PIT-38."""
+    income_pln = max(0.0, income_pln)
+    return {
+        "required": False,
+        "country": "Finlandia",
+        "foreign_income_pln": income_pln,
+        "foreign_tax_paid_pln": 0.0,
+        "note_pl": (
+            "PIT/ZG: niewymagany (art. 13 ust. 5 umowy Polska–Finlandia; "
+            "dywidendy tylko w części G PIT-38). Potwierdź na wzorze za dany rok. "
+            "Jeśli formularz go wymusza: Finlandia, dochód ze sprzedaży "
+            f"{income_pln:.2f} PLN, podatek zapłacony za granicą 0."
+        ),
+    }
+
+
+def whole_zloty(value: float) -> int:
+    """Art. 63 §1 Ordynacji: końcówki poniżej 50 gr pomija się, od 50 gr
+    zaokrągla w górę (`round()` zaokrągla 2.5 do 2, stąd Decimal)."""
+    return int(Decimal(str(round(value, 2))).quantize(Decimal("1"), ROUND_HALF_UP))
+
+
+def _add_sale_fees(conn: sqlite3.Connection, policies: dict, year: int) -> None:
+    """`sale_allocations.revenue_pln` jest po prowizji; formularz chce przychód
+    brutto i prowizję w kosztach (dochód bez zmian). Sprzedaże z ręcznymi
+    `reported_*` zostają dokładnie takie, jak wpisane."""
+    fees_pln = round(conn.execute(
+        "SELECT COALESCE(SUM(fee_eur * nbp_rate), 0) FROM sales "
+        "WHERE strftime('%Y', sale_date) = ? "
+        "AND reported_revenue_pln IS NULL AND reported_cost_pln IS NULL",
+        (str(year),)).fetchone()[0], 2)
+    for data in policies.values():
+        data["revenue_pln"] = round(data["revenue_pln"] + fees_pln, 2)
+        data["cost_pln"] = round(data["cost_pln"] + fees_pln, 2)
+
 
 _EMPTY_SECTION_G = {
     "dividend_count": 0,
@@ -111,6 +163,9 @@ def annual_report(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
     nic się nie wydarzyło."""
     policies = taxpolicy.compute_all_policies(conn, cfg, year=year)
     section_g = _section_g(conn, cfg, year)
+    form_layout = year >= FORM_LAYOUT_FROM_YEAR
+    if form_layout:
+        _add_sale_fees(conn, policies, year)
 
     # Krok 17: "ile finalnie wpisać w deklarację" wg AKTYWNEJ polityki kosztu —
     # poz. C (kapitały) + sekcja G (dopłata z dywidend zagranicznych) razem.
@@ -132,6 +187,17 @@ def annual_report(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
 
     total_due_pln = round(tax_after_loss_pln + section_g["pl_tax_due_pln"], 2)
 
+    filing = None
+    if form_layout:
+        tax_base = whole_zloty(income_after_loss_pln)
+        tax = whole_zloty(tax_base * tax_rate)
+        dividend_due = whole_zloty(section_g["pl_tax_due_pln"])
+        filing = {"tax_base_pln": tax_base, "foreign_tax_on_sales_pln": 0,
+                  "tax_pln": tax,
+                  "dividend_tax_19_pln": section_g["belka_pln"],
+                  "dividend_credit_pln": section_g["credit_pln"],
+                  "dividend_due_pln": dividend_due, "total_pln": tax + dividend_due}
+
     loss_carryforward = {
         **loss_info,
         "income_after_loss_pln": round(income_after_loss_pln, 2),
@@ -140,10 +206,12 @@ def annual_report(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
     }
 
     return {
+        "foreign_tax_warning_pl": FOREIGN_TAX_WARNING_PL,
         "year": year,
         "policies": policies,
         "section_g": section_g,
-        "pit_zg": {
+        "pit_zg": _pit_zg_not_required(policies[active_policy]["income_pln"])
+        if form_layout else {
             "country": "Finlandia",
             "foreign_income_pln": section_g["gross_pln"],
             "foreign_tax_paid_pln": section_g["withholding_paid_pln"],
@@ -151,4 +219,5 @@ def annual_report(conn: sqlite3.Connection, cfg: dict, year: int) -> dict:
         "sale_trace": _sale_trace(conn, year),
         "loss_carryforward": loss_carryforward,
         "total_due_pln": total_due_pln,
+        "filing": filing,
     }

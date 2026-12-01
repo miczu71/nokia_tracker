@@ -14,6 +14,7 @@ import pytest
 from nokia_tracker import settings as settingsm
 from nokia_tracker.exports import pit38 as export_pit38
 from nokia_tracker.tax import pit38 as taxpit38
+from nokia_tracker.web.routes_podatki import enrich_trace_row_for_export
 
 
 @pytest.fixture(autouse=True)
@@ -38,30 +39,17 @@ def _report(seed, year):
     return taxpit38.annual_report(seed.conn, cfg, year)
 
 
-def _export_trace(report):
-    """Jak `web/routes_podatki.py::_enrich_trace_row_for_export` (zagnieżdżona
-    funkcja w create_app, nieosiągalna z testu): kwoty EUR z PLN / kurs. Numery
-    tabel NBP pomijamy (None) — testy ich nie sprawdzają."""
-    rows = []
-    for row in report["sale_trace"]:
-        lot_rate, sale_rate = row["lot_nbp_rate"], row["sale_nbp_rate"]
-        rows.append({
-            **row,
-            "cost_eur": row["cost_pln"] / lot_rate if lot_rate else None,
-            "revenue_eur": row["revenue_pln"] / sale_rate if sale_rate else None,
-            "lot_table_no": None,
-            "sale_table_no": None,
-        })
-    return rows
+def _export_trace(conn, report):
+    return [enrich_trace_row_for_export(conn, r) for r in report["sale_trace"]]
 
 
-def _csv_rows(report):
-    text = export_pit38.to_csv(report["year"], report, _export_trace(report))
+def _csv_rows(conn, report):
+    text = export_pit38.to_csv(report["year"], report, _export_trace(conn, report))
     return list(csv.reader(io.StringIO(text)))
 
 
-def _xlsx_rows(report):
-    data = export_pit38.to_xlsx(report["year"], report, _export_trace(report))
+def _xlsx_rows(conn, report):
+    data = export_pit38.to_xlsx(report["year"], report, _export_trace(conn, report))
     workbook = openpyxl.load_workbook(io.BytesIO(data))
     return [list(row) for row in workbook["Podsumowanie"].iter_rows(values_only=True)]
 
@@ -101,8 +89,8 @@ def test_2026_every_filing_position_is_in_csv_and_xlsx_same_row(seed):
     positions = report["filing"]["positions"]
     assert {p["pos"] for p in positions} >= {"22", "31", "32", "47", "48", "49", "51"}
 
-    csv_rows = _csv_rows(report)
-    xlsx_rows = _xlsx_rows(report)
+    csv_rows = _csv_rows(seed.conn, report)
+    xlsx_rows = _xlsx_rows(seed.conn, report)
 
     for item in positions:
         label = f"Poz. {item['pos']} "
@@ -117,8 +105,8 @@ def test_2026_csv_and_xlsx_labels_are_ascii(seed):
     _seed_sale_and_dividend(seed, 2026)
     report = _report(seed, 2026)
 
-    labels = [str(row[0]) for row in _csv_rows(report) if row and row[0]]
-    labels += [str(row[0]) for row in _xlsx_rows(report) if row and row[0]]
+    labels = [str(row[0]) for row in _csv_rows(seed.conn, report) if row and row[0]]
+    labels += [str(row[0]) for row in _xlsx_rows(seed.conn, report) if row and row[0]]
     for label in labels:
         if "Poz. " in label:
             assert label.isascii(), label
@@ -129,14 +117,14 @@ def test_2025_export_has_no_filing_positions(seed):
     report = _report(seed, 2025)
     assert report["filing"] is None
 
-    assert not _has_any_position_row(_csv_rows(report))
-    assert not _has_any_position_row(_xlsx_rows(report))
+    assert not _has_any_position_row(_csv_rows(seed.conn, report))
+    assert not _has_any_position_row(_xlsx_rows(seed.conn, report))
 
 
 def test_2025_csv_has_pit_zg_and_section_g_rows(seed):
     _seed_sale_and_dividend(seed, 2025)
     report = _report(seed, 2025)
-    rows = _csv_rows(report)
+    rows = _csv_rows(seed.conn, report)
     pit_zg = report["pit_zg"]
     section_g = report["section_g"]
 
@@ -159,7 +147,7 @@ def test_2025_csv_has_pit_zg_and_section_g_rows(seed):
 def test_2025_xlsx_podsumowanie_has_pit_zg_rows(seed):
     _seed_sale_and_dividend(seed, 2025)
     report = _report(seed, 2025)
-    rows = _xlsx_rows(report)
+    rows = _xlsx_rows(seed.conn, report)
 
     assert ["PIT/ZG", "Kraj", report["pit_zg"]["country"]] in [r[:3] for r in rows]
     assert float(_value_of(rows, "Dochod zagraniczny PLN")) == pytest.approx(

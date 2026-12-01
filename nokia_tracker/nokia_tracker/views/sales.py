@@ -36,8 +36,7 @@ def sale_detail(conn, cfg: dict, s, *, ctx: "bd.BreakdownCtx | None" = None) -> 
     else:
         fee_pln = round(s["fee_eur"] * s["nbp_rate"], 2)
     detail["fee_pln"] = fee_pln
-    detail["gross_pln"] = (detail["revenue_pln"] if reported is not None
-                           else round(detail["revenue_pln"] + fee_pln, 2))
+    detail["gross_pln"] = round(detail["revenue_pln"] + fee_pln, 2)
     sale_dict = dict(s)
     item = {"sale": sale_dict, "detail": detail}
     if ctx is not None:

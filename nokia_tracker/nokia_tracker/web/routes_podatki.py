@@ -27,6 +27,25 @@ from ..views.documents import year_dossier
 from ..views.pit38 import waterfall
 
 
+def enrich_trace_row_for_export(conn, row: dict) -> dict:
+    """Krok 16 (§8.4): dokłada do wiersza `report['sale_trace']` kwoty EUR
+    (pochodne zamrożonego PLN — `pln / kurs`, więc zawsze spójne z tym,
+    co widać na ekranie) i numery tabel NBP — eksport ma być tym samym
+    dowodem co `/pit38`, nie jego uboższą wersją. Zero nowych zapytań do
+    NBP: `table_no_for_effective_date` czyta tylko lokalną `nbp_rates`."""
+    lot_rate = row["lot_nbp_rate"]
+    sale_rate = row["sale_nbp_rate"]
+    return {
+        **row,
+        "cost_eur": row["cost_pln"] / lot_rate if lot_rate else None,
+        "revenue_eur": row["revenue_pln"] / sale_rate if sale_rate else None,
+        "lot_table_no": (fx_nbp.table_no_for_effective_date(conn, row["lot_nbp_rate_date"])
+                         if row["lot_nbp_rate_date"] else None),
+        "sale_table_no": (fx_nbp.table_no_for_effective_date(conn, row["sale_nbp_rate_date"])
+                          if row["sale_nbp_rate_date"] else None),
+    }
+
+
 def register_podatki_routes(app: Flask, ctx: AppContext) -> None:
     _conn = ctx.conn
 
@@ -38,24 +57,6 @@ def register_podatki_routes(app: Flask, ctx: AppContext) -> None:
         year = request.args.get("year", type=int) or cfg.get("tax_year") or datetime.now().year
         report = taxpit38.annual_report(conn, cfg, year)
         return cfg, year, report
-
-    def _enrich_trace_row_for_export(conn, row: dict) -> dict:
-        """Krok 16 (§8.4): dokłada do wiersza `report['sale_trace']` kwoty EUR
-        (pochodne zamrożonego PLN — `pln / kurs`, więc zawsze spójne z tym,
-        co widać na ekranie) i numery tabel NBP — eksport ma być tym samym
-        dowodem co `/pit38`, nie jego uboższą wersją. Zero nowych zapytań do
-        NBP: `table_no_for_effective_date` czyta tylko lokalną `nbp_rates`."""
-        lot_rate = row["lot_nbp_rate"]
-        sale_rate = row["sale_nbp_rate"]
-        return {
-            **row,
-            "cost_eur": row["cost_pln"] / lot_rate if lot_rate else None,
-            "revenue_eur": row["revenue_pln"] / sale_rate if sale_rate else None,
-            "lot_table_no": (fx_nbp.table_no_for_effective_date(conn, row["lot_nbp_rate_date"])
-                             if row["lot_nbp_rate_date"] else None),
-            "sale_table_no": (fx_nbp.table_no_for_effective_date(conn, row["sale_nbp_rate_date"])
-                              if row["sale_nbp_rate_date"] else None),
-        }
 
     @app.get("/pit38")
     def pit38_get():
@@ -80,7 +81,7 @@ def register_podatki_routes(app: Flask, ctx: AppContext) -> None:
         conn = _conn()
         try:
             _cfg, year, report = _pit38_report_for_request(conn)
-            trace_rows = [_enrich_trace_row_for_export(conn, r) for r in report["sale_trace"]]
+            trace_rows = [enrich_trace_row_for_export(conn, r) for r in report["sale_trace"]]
             csv_text = exports_pit38.to_csv(year, report, trace_rows)
 
             filename = f"pit38_{year}.csv"
@@ -96,7 +97,7 @@ def register_podatki_routes(app: Flask, ctx: AppContext) -> None:
         conn = _conn()
         try:
             _cfg, year, report = _pit38_report_for_request(conn)
-            trace_rows = [_enrich_trace_row_for_export(conn, r) for r in report["sale_trace"]]
+            trace_rows = [enrich_trace_row_for_export(conn, r) for r in report["sale_trace"]]
             xlsx_bytes = exports_pit38.to_xlsx(year, report, trace_rows)
 
             filename = f"pit38_{year}.xlsx"

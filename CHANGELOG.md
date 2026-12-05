@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.2] - 2026-12-05
+
+- Ikona w pasku bocznym HA: `fav:nokia` zamiast `mdi:chart-timeline-variant-shimmer`. Wymaga własnego zestawu ikon `fav:` w Home Assistant; bez niego pozycja menu nie ma ikony.
+
 ## [1.1.1] - 2026-12-01
 
 Liczby się nie zmieniają.

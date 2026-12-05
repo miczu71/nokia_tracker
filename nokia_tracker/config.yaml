@@ -1,5 +1,5 @@
 name: Nokia Tracker
-version: "1.1.1"
+version: "1.1.2"
 slug: nokia_tracker
 description: >-
   Osobisty asystent inwestycyjny dla akcji Nokia (NOKIA.HE, Nasdaq Helsinki).
@@ -19,7 +19,7 @@ map:
   - share:rw
 ingress: true
 ingress_port: 8100
-panel_icon: mdi:chart-timeline-variant-shimmer
+panel_icon: fav:nokia
 options:
   # --- rynek ---
   poll_interval_minutes: 10

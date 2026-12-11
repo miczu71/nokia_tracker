@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.3] - 2026-12-11
+
+- Żywa cena z Avanzy znów działa. Avanza wyłączyła stary adres API (`market-guide`, błąd HTTP 404 w logu co 10 minut);
+  dodatek czyta teraz cenę z `stock-guide/{id}/quote`. Gdy Avanza nie odpowiada, cena nadal przychodzi z Yahoo.
+
 ## [1.1.2] - 2026-12-05
 
 - Ikona w pasku bocznym HA: `fav:nokia` zamiast `mdi:chart-timeline-variant-shimmer`. Wymaga własnego zestawu ikon `fav:` w Home Assistant; bez niego pozycja menu nie ma ikony.

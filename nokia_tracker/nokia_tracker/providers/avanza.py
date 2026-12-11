@@ -1,14 +1,13 @@
-"""Avanza market-guide API — dodatkowe, niezależne źródło ŻYWEJ ceny dla
+"""Avanza stock-guide API — dodatkowe, niezależne źródło ŻYWEJ ceny dla
 instrumentu głównego (BLUEPRINT §1, decyzja użytkownika po zdiagnozowanym
 bugu zamrożenia price_eur w 0.1.0, patrz CHANGELOG 0.1.1).
 
-Publiczne API, bez klucza: `https://www.avanza.se/_api/market-guide/stock/{orderbookId}`.
-UWAGA: starszy, szeroko udokumentowany w internecie endpoint
-`_mobile/market/stock/{id}` jest martwy — zwraca dziś samą aplikację SPA
-(HTML), nie JSON. Ten endpoint to ten sam, którego realnie używa
-zainstalowana w tym HA integracja `avanza_stock` (paczka `pyavanza`,
-`AVANZA_API_STOCK_URL`), zweryfikowany na żywo 2026-07-28 dla orderbookId
-Nokii (52784) — kształt w tests/fixtures/avanza_stock_nokia.json.
+Publiczne API, bez klucza: `https://www.avanza.se/_api/stock-guide/{orderbookId}/quote`
+(płaski JSON: last/highest/lowest/closing/change/updated…). Tego samego adresu
+używa pyavanza od v0.9.0. Poprzedni `_api/market-guide/stock/{id}` zwraca
+404 od grudnia 2026, a starszy `_mobile/market/stock/{id}` zwraca samą
+aplikację SPA (HTML). Zweryfikowane na żywo 2026-12-11 dla orderbookId
+Nokii (52784) — kształt w tests/fixtures/avanza_quote_nokia.json.
 
 Rola ograniczona do ŻYWEJ CENY (quotes.py::refresh_live_price()) — to NIE
 jest QuoteProvider z historią OHLC do backfillu/wskaźników, tylko bieżący
@@ -34,7 +33,7 @@ from .. import cache, ratelimit
 
 logger = logging.getLogger(__name__)
 
-_URL = "https://www.avanza.se/_api/market-guide/stock/{orderbook_id}"
+_URL = "https://www.avanza.se/_api/stock-guide/{orderbook_id}/quote"
 _USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"
 
 
@@ -67,15 +66,13 @@ def fetch_quote(conn: sqlite3.Connection, orderbook_id: str,
 
 
 def _parse(data: dict) -> dict | None:
-    quote = data.get("quote") or {}
-    price = quote.get("last")
+    price = data.get("last")
     if price is None:
         return None
-    change = quote.get("change")
     return {
         "price": float(price),
-        "high": quote.get("highest"),
-        "low": quote.get("lowest"),
-        "prev_close": (float(price) - change) if change is not None else None,
-        "updated_ms": quote.get("updated"),
+        "high": data.get("highest"),
+        "low": data.get("lowest"),
+        "prev_close": data.get("closing"),
+        "updated_ms": data.get("updated"),
     }

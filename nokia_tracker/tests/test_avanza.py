@@ -1,6 +1,6 @@
-"""Avanza: kształt odpowiedzi zweryfikowany na żywo 2026-07-28 dla orderbookId
-Nokii (52784), patrz tests/fixtures/avanza_stock_nokia.json (prawdziwa
-odpowiedź) i providers/avanza.py."""
+"""Avanza: kształt odpowiedzi `stock-guide/{id}/quote` zweryfikowany na żywo
+2026-12-11 dla orderbookId Nokii (52784), patrz
+tests/fixtures/avanza_quote_nokia.json (prawdziwa odpowiedź) i providers/avanza.py."""
 import json
 from pathlib import Path
 
@@ -23,7 +23,7 @@ class _FakeResponse:
 
 @pytest.fixture
 def fixture_ok():
-    return json.loads((FIXTURES / "avanza_stock_nokia.json").read_text())
+    return json.loads((FIXTURES / "avanza_quote_nokia.json").read_text())
 
 
 def test_fetch_quote_no_orderbook_id_returns_none_without_network(conn, monkeypatch):
@@ -35,17 +35,21 @@ def test_fetch_quote_no_orderbook_id_returns_none_without_network(conn, monkeypa
 
 
 def test_fetch_quote_parses_real_fixture(conn, monkeypatch, fixture_ok):
+    urls = []
+
     def fake_get(url, headers=None, timeout=None):
+        urls.append(url)
         return _FakeResponse(200, fixture_ok)
 
     monkeypatch.setattr("nokia_tracker.providers.avanza.requests.get", fake_get)
     result = avanza.fetch_quote(conn, "52784")
 
-    assert result["price"] == 7.93
-    assert result["high"] == 8.336
-    assert result["low"] == 7.838
-    assert result["prev_close"] == pytest.approx(8.222)
-    assert result["updated_ms"] is not None
+    assert urls == ["https://www.avanza.se/_api/stock-guide/52784/quote"]
+    assert result["price"] == 7.278
+    assert result["high"] == 7.442
+    assert result["low"] == 7.232
+    assert result["prev_close"] == 7.334
+    assert result["updated_ms"] == 1796922000651
 
 
 def test_fetch_quote_uses_cache_on_second_call(conn, monkeypatch, fixture_ok):
@@ -63,7 +67,7 @@ def test_fetch_quote_uses_cache_on_second_call(conn, monkeypatch, fixture_ok):
 
 
 def test_fetch_quote_missing_last_price_returns_none(conn, monkeypatch):
-    body = {"quote": {"highest": 8.3, "lowest": 7.8}}  # brak "last"
+    body = {"highest": 8.3, "lowest": 7.8}  # brak "last"
 
     def fake_get(url, headers=None, timeout=None):
         return _FakeResponse(200, body)

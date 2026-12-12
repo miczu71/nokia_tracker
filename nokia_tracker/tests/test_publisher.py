@@ -1,6 +1,6 @@
 """Testy czystych funkcji publishera — bez żywego brokera MQTT
 (BLUEPRINT §5: zero żywego I/O w testach)."""
-from nokia_tracker.publisher import (_ENTITIES, discovery_payloads,
+from nokia_tracker.publisher import (_ENTITIES, MQTTPublisher, discovery_payloads,
                                      render_attrs, render_values)
 
 
@@ -303,3 +303,23 @@ def test_discovery_payload_dividend_outlook_slugs_avoid_forecast_prefix():
     for slug in ("next_dividend_date", "dividend_next_12m_gross_eur",
                  "dividend_next_12m_net_pln"):
         assert not slug.startswith("forecast")
+
+
+def test_publish_import_status_publishes_only_that_entity():
+    pub = MQTTPublisher("host", 1883, "", "")
+    sent = []
+    pub._client.publish = lambda topic, payload, retain=False: sent.append((topic, payload))
+    pub._connected = True
+    pub.publish_import_status({"last_ok": None, "last_ok_attrs": {"last_error": "OSError"}})
+    assert sent == [("nokia_tracker/sensors/last_ok/state", "None"),
+                    ("nokia_tracker/sensors/last_ok/attrs", '{"last_error": "OSError"}')]
+
+
+def test_failed_first_run_does_not_overwrite_sensors_on_connect():
+    pub = MQTTPublisher("host", 1883, "", "")
+    pub.publish_import_status({"last_ok": "a", "last_ok_attrs": {}})
+    sent = []
+    pub._client.publish = lambda topic, payload, retain=False: sent.append(topic)
+    pub._on_connect(pub._client, None, None, 0)
+    states = [t for t in sent if t.startswith("nokia_tracker/sensors/") and t.endswith("/state")]
+    assert states == ["nokia_tracker/sensors/last_ok/state"]

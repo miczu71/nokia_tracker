@@ -17,7 +17,7 @@ from waitress import serve
 
 from . import __version__, alerts, analysis, analyst as analystm, backup as backupm
 from . import data_fixes, db as dbm
-from . import forecasts, fx, ha_client
+from . import forecasts, fx, ha_client, import_status
 from . import integrity as integritym
 from . import news, notifier, portfolio, quotes, sensors
 from . import settings as settingsm
@@ -245,13 +245,18 @@ def main() -> None:
                     c, cfg, values.get("eurpln_rate")))
 
                 mqtt_pub.publish(values)
+                mqtt_pub.publish_import_status(import_status.record(c))
 
                 try:
                     alerts.check_and_fire(c, cfg, values, mqtt_pub)
                 except Exception:
                     logger.exception("Sprawdzanie alertów nieudane")
-            except Exception:
+            except Exception as exc:
                 logger.exception("Publikacja MQTT nieudana")
+                try:
+                    mqtt_pub.publish_import_status(import_status.record(c, error=exc))
+                except Exception:
+                    logger.exception("Zapis statusu importu nieudany")
             finally:
                 c.close()
 

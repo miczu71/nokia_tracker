@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.0] - 2026-12-12
+
+- Nowa encja `sensor.nokia_tracker_last_ok` („Ostatni udany import”): czas ostatniego przebiegu kursów i notowań,
+  który doszedł do publikacji. Po błędzie czas zostaje, a atrybuty `last_attempt` i `last_error` (sam typ błędu)
+  pokazują ostatnią próbę. Dla monitora nocnych importów w HA.
+
 ## [1.1.3] - 2026-12-11
 
 - Żywa cena z Avanzy znów działa. Avanza wyłączyła stary adres API (`market-guide`, błąd HTTP 404 w logu co 10 minut);

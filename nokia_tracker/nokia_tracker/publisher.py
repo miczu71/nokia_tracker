@@ -201,6 +201,9 @@ _ENTITIES: list[_Entity] = [
            "EUR", "monetary", "total", "mdi:cash-clock"),
     _Entity("sensor", "dividend_next_12m_net_pln", "Dividend Next 12M Net PLN",
            "PLN", "monetary", "total", "mdi:cash-check"),
+    # --- monitor importów (publikowany tylko przez publish_import_status) ---
+    _Entity("sensor", "last_ok", "Ostatni udany import", None, "timestamp", None,
+           "mdi:database-check", has_attrs=True),
     # --- binary ---
     _Entity("binary_sensor", "market_open", "Market Open", None, None, None,
            "mdi:store-clock-outline"),
@@ -228,6 +231,12 @@ def render_values(values: dict) -> dict[str, str]:
     out: dict[str, str] = {}
     for e in _ENTITIES:
         v = values.get(e.slug)
+        if e.slug == "last_ok":
+            # zwykła publikacja nie niesie tego klucza i nie może go nadpisać;
+            # dla timestampu HA rozumie „None”, nie „unknown”
+            if e.slug in values:
+                out[e.slug] = str(v)
+            continue
         if e.domain == "binary_sensor":
             out[e.slug] = "ON" if v else "OFF"
             continue
@@ -287,6 +296,8 @@ def discovery_payloads(version: str) -> dict[str, dict]:
             p["icon"] = e.icon
         if e.has_attrs:
             p["json_attributes_topic"] = _attrs_topic(e.slug)
+        if e.slug == "last_ok":
+            p["default_entity_id"] = f"{e.domain}.{_DEVICE_ID}_{e.slug}"
         payloads[_disc_topic(e.domain, e.slug)] = p
     return payloads
 
@@ -302,6 +313,9 @@ class MQTTPublisher:
         # wyprzedza connect (scheduler odpala tick natychmiast), więc stan
         # czeka tu i wychodzi w _on_connect (wzorzec z fuel_tracker).
         self._last_values: dict | None = None
+        # osobno: po nieudanym pierwszym przebiegu nie ma wartości sensorów,
+        # a sam status nie może nadpisać ich na „unknown” przy reconnect
+        self._last_status: dict | None = None
 
         self._client = mqtt.Client(
             callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
@@ -330,6 +344,8 @@ class MQTTPublisher:
             if self._last_values is not None:
                 self._publish_values(self._last_values)
                 logger.info("MQTT: opublikowano zaległy stan sprzed połączenia")
+            if self._last_status is not None:
+                self._publish_status(self._last_status)
         else:
             logger.error("MQTT connect nieudany (reason_code=%s)", reason_code)
 
@@ -346,6 +362,19 @@ class MQTTPublisher:
             return
         self._publish_discovery()
         self._publish_values(values)
+
+    def publish_import_status(self, status: dict) -> None:
+        """Wynik przebiegu (import_status.record) — osobno od publish(), bo po
+        nieudanym przebiegu nie ma czego publikować poza nim."""
+        self._last_status = status
+        if self._connected:
+            self._publish_status(status)
+
+    def _publish_status(self, status: dict) -> None:
+        self._client.publish(_state_topic("last_ok"), str(status["last_ok"]), retain=True)
+        self._client.publish(_attrs_topic("last_ok"),
+                             json.dumps(status["last_ok_attrs"], ensure_ascii=False),
+                             retain=True)
 
     def publish_alert(self, alert: dict) -> None:
         """Publikuje zdarzenie alertu — NIE retained (BLUEPRINT §2: do

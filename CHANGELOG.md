@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.2] - 2026-12-19
+
+- Ustawienia przyjmują nazwany łańcuch routera (`auto:<profil>`) jako model AI. Lista nie oznacza go już jako „bez
+  wsparcia JSON schema”, bo router pomija dostawców bez `response_format` i przechodzi na kolejny model. Dzięki temu
+  jeden model z małym dziennym limitem (np. 20 zapytań) nie blokuje już ocen newsów błędem HTTP 429. Opcja
+  `local_llm_model` w konfiguracji add-onu działa tylko przy pierwszym starcie, dalej model zmienia się na Ustawieniach.
+
 ## [1.2.1] - 2026-12-19
 
 - Alerty zależne od kursu („Kurs wyszedł poza przedział prognozy”, ruch dzienny w %, odstawanie od OMXH25) przychodzą

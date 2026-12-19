@@ -38,6 +38,14 @@ def test_model_supports_json_schema_false_for_auto(monkeypatch):
     assert openai_compat.model_supports_json_schema("http://x/v1", "key", "auto") is False
 
 
+def test_model_supports_json_schema_true_for_named_chain(monkeypatch):
+    body = {"data": [{"id": "auto:nokia"}, {"id": "fusion"}]}
+    monkeypatch.setattr("nokia_tracker.ai.openai_compat.requests.get",
+                        lambda url, headers=None, timeout=None: _FakeResponse(200, body))
+    assert openai_compat.model_supports_json_schema("http://x/v1", "key", "auto:nokia") is True
+    assert openai_compat.model_supports_json_schema("http://x/v1", "key", "fusion") is False
+
+
 def test_model_supports_json_schema_none_on_network_error(monkeypatch):
     def _raise(*a, **kw):
         import requests
@@ -91,6 +99,8 @@ def test_list_models_returns_id_and_schema_support(monkeypatch):
     body = {"data": [
         {"id": "gemini-3.5-flash", "supported_parameters": ["response_format"]},
         {"id": "auto", "supported_parameters": ["temperature"]},
+        {"id": "auto:nokia"},
+        {"id": "fusion"},
     ]}
     monkeypatch.setattr("nokia_tracker.ai.openai_compat.requests.get",
                         lambda url, headers=None, timeout=None: _FakeResponse(200, body))
@@ -98,6 +108,8 @@ def test_list_models_returns_id_and_schema_support(monkeypatch):
     assert models == [
         {"id": "gemini-3.5-flash", "supports_schema": True},
         {"id": "auto", "supports_schema": False},
+        {"id": "auto:nokia", "supports_schema": True},
+        {"id": "fusion", "supports_schema": False},
     ]
 
 

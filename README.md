@@ -213,7 +213,10 @@ Newsy i AI ciągną z zewnętrznych usług, których dostępność nie jest gwar
   kluczy Gemini ani Anthropic. Fallback między dostawcami robi sam router. `ai_primary` = `local`
   albo `off` (AI wyłączone). Router ma circuit breaker: po 3 kolejnych porażkach z rzędu jest
   pomijany przez 30 minut zamiast wywoływany (i ponawiany) w każdym cyklu ocen newsów. Po 30
-  minutach obwód sam się zamyka.
+  minutach obwód sam się zamyka. *(od 1.2.2)* Model można ustawić na nazwany łańcuch routera
+  (`auto:<profil>`): router sam przechodzi na kolejny model, gdy jeden wyczerpie limit (429), a lista
+  na Ustawieniach nie ostrzega przed takim wyborem. Opcja add-onu `local_llm_model` jest czytana tylko
+  przy pierwszym starcie; potem model zmienia się wyłącznie na stronie Ustawienia.
 - **Dzienny limit AI** — `ai_max_calls_per_day_local` na Ustawieniach (0 = bez limitu).
 - **Konsensus analityków** *(od 0.26.0, `providers/yahoo_analyst.py`)* — Yahoo Finance
   `quoteSummary` wymaga pary cookie+crumb (w odróżnieniu od `providers/yahoo.py`, którego API

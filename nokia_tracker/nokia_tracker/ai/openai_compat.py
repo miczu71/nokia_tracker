@@ -2,9 +2,11 @@
 
 Wszystko poniżej to ZMIERZONE zachowanie na żywym routerze użytkownika
 (192.168.0.106:3003), nie założenia — patrz docs/BLUEPRINT.md §1:
-1. json_schema DZIAŁA, ale tylko na NAZWANYCH modelach — 'auto'/'fusion'
-   nie mają 'response_format' w supported_parameters (sprawdzane przez
-   /v1/models, patrz model_supports_json_schema()).
+1. json_schema DZIAŁA na NAZWANYCH modelach i na łańcuchach 'auto:<profil>'
+   (router sam pomija dostawców bez response_format i przechodzi dalej);
+   NIE działa na 'auto'/'fusion'. /v1/models podaje 'response_format' w
+   supported_parameters tylko dla nazwanych modeli, więc łańcuchy
+   'auto:<profil>' rozpoznaje _chain_id() (zob. model_supports_json_schema()).
 2. max_tokens MUSI być >=1500 — przy 300 router zwrócił HTTP 502
    'truncated JSON (finish_reason=length)': tokeny reasoningu (modele typu
    gpt-oss) liczą się do budżetu PRZED treścią odpowiedzi.
@@ -28,6 +30,15 @@ logger = logging.getLogger(__name__)
 _MIN_MAX_TOKENS = 1500
 
 
+def _chain_id(model_id: str) -> bool:
+    """'auto:<profil>' = nazwany łańcuch fallback; samo 'auto' i 'fusion' nie."""
+    return model_id.startswith("auto:") and len(model_id) > len("auto:")
+
+
+def _supports_schema(m: dict) -> bool:
+    return _chain_id(m.get("id") or "") or "response_format" in (m.get("supported_parameters") or [])
+
+
 def model_supports_json_schema(base_url: str, api_key: str, model: str,
                                timeout: int = 15) -> bool | None:
     """None, gdy nie da się ustalić (błąd sieci/klucza) — provider.py loguje
@@ -40,7 +51,7 @@ def model_supports_json_schema(base_url: str, api_key: str, model: str,
             return None
         for m in resp.json().get("data", []):
             if m.get("id") == model:
-                return "response_format" in (m.get("supported_parameters") or [])
+                return _supports_schema(m)
         return None
     except requests.RequestException:
         return None
@@ -56,7 +67,7 @@ def list_models(base_url: str, api_key: str, timeout: int = 15) -> list[dict]:
             return []
         return [
             {"id": m.get("id"),
-             "supports_schema": "response_format" in (m.get("supported_parameters") or [])}
+             "supports_schema": _supports_schema(m)}
             for m in resp.json().get("data", []) if m.get("id")
         ]
     except requests.RequestException:

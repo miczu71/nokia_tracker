@@ -28,6 +28,11 @@ def _cfg(**overrides):
 
 
 @pytest.fixture(autouse=True)
+def _session_open(monkeypatch):
+    monkeypatch.setattr(alerts.market, "is_session_open", lambda *a: True)
+
+
+@pytest.fixture(autouse=True)
 def _reset_last_sentiment():
     alerts._last_sentiment[0] = None
     yield
@@ -252,3 +257,67 @@ def test_multiple_alert_kinds_can_fire_in_one_check(conn):
     fired = alerts.check_and_fire(conn, _cfg(), values, mqtt)
     kinds = {f["kind"] for f in fired}
     assert kinds == {"price_move_pct", "divergence"}
+
+
+# --- sesja i powtórki (1.2.1) ---
+
+_FC = ("INSERT INTO forecasts (horizon, created_at, target_date, price_at_creation, "
+       "predicted_price, ci_low, ci_high, confidence, model) VALUES "
+       "('1w', ?, '2026-08-03', 9.0, 9.2, ?, ?, 0.6, 'local')")
+
+
+def _age_log(conn):
+    old = (datetime.now(timezone.utc) - timedelta(minutes=130)).isoformat()
+    conn.execute("UPDATE alerts_log SET fired_at = ?", (old,))
+    conn.commit()
+
+
+def test_market_alerts_do_not_fire_outside_session(conn, monkeypatch):
+    monkeypatch.setattr(alerts.market, "is_session_open", lambda *a: False)
+    conn.execute(_FC, ("2026-07-27T10:00:00+00:00", 8.8, 9.6))
+    conn.commit()
+    values = {"price_eur": 10.0, "change_pct_day": 5.0, "rel_perf_1d_vs_omxh25": 6.0}
+    assert alerts.check_and_fire(conn, _cfg(), values, _FakeMqtt()) == []
+
+
+def test_sentiment_drop_still_fires_outside_session(conn, monkeypatch):
+    monkeypatch.setattr(alerts.market, "is_session_open", lambda *a: False)
+    alerts.check_and_fire(conn, _cfg(), {"sentiment_score": 0.5})
+    fired = alerts.check_and_fire(conn, _cfg(), {"sentiment_score": -0.5})
+    assert [a["kind"] for a in fired] == ["sentiment_drop"]
+
+
+def test_forecast_break_same_data_after_cooldown_does_not_repeat(conn):
+    conn.execute(_FC, ("2026-07-27T10:00:00+00:00", 8.8, 9.6))
+    conn.commit()
+    assert alerts.check_and_fire(conn, _cfg(), {"price_eur": 10.0})
+    _age_log(conn)
+    assert alerts.check_and_fire(conn, _cfg(), {"price_eur": 10.0}) == []
+
+
+def test_forecast_break_new_price_after_cooldown_fires(conn):
+    conn.execute(_FC, ("2026-07-27T10:00:00+00:00", 8.8, 9.6))
+    conn.commit()
+    alerts.check_and_fire(conn, _cfg(), {"price_eur": 10.0})
+    _age_log(conn)
+    assert alerts.check_and_fire(conn, _cfg(), {"price_eur": 10.4})
+
+
+def test_forecast_break_new_interval_after_cooldown_fires(conn):
+    conn.execute(_FC, ("2026-07-27T10:00:00+00:00", 8.8, 9.6))
+    conn.commit()
+    alerts.check_and_fire(conn, _cfg(), {"price_eur": 10.0})
+    conn.execute(_FC, ("2026-07-28T10:00:00+00:00", 8.9, 9.7))
+    conn.commit()
+    _age_log(conn)
+    assert alerts.check_and_fire(conn, _cfg(), {"price_eur": 10.0})
+
+
+@pytest.mark.parametrize("values", [
+    {"change_pct_day": 5.0}, {"rel_perf_1d_vs_omxh25": 6.0}])
+def test_price_move_and_divergence_same_data_do_not_repeat(conn, values):
+    assert alerts.check_and_fire(conn, _cfg(), values)
+    _age_log(conn)
+    assert alerts.check_and_fire(conn, _cfg(), values) == []
+    key, val = next(iter(values.items()))
+    assert alerts.check_and_fire(conn, _cfg(), {key: val + 1})

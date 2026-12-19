@@ -9,6 +9,10 @@ alert_min_interval_minutes (minimalny odstęp między kolejnymi alertami
 TEGO SAMEGO rodzaju, sprawdzany przez alerts_log — to jest właściwa
 histereza chroniąca przed oscylacją wokół progu).
 
+Alerty zależne od kursu (_MARKET_KINDS) odpalają tylko w sesji giełdowej i
+tylko gdy ich dane różnią się od ostatniego powiadomienia tego rodzaju —
+po zamknięciu kurs stoi, więc sam cooldown powtarzałby to samo co 2 h.
+
 portfolio_threshold (P&L przebija zadany poziom) odłożone do kroku 9 —
 zależy od portfolio.py, którego jeszcze nie ma.
 """
@@ -19,11 +23,15 @@ import logging
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
-from . import ha_client
+from . import ha_client, market
 
 logger = logging.getLogger(__name__)
 
 _DIVERGENCE_THRESHOLD_PP = 5.0
+
+# Alerty liczone z kursu: poza sesją dane stoją w miejscu.
+_MARKET_KINDS = {"price_move_pct", "price_breaks_forecast", "divergence"}
+_META_KEYS = ("kind", "severity", "title", "message")
 
 # Ostatni znany sentyment — w pamięci procesu, per BLUEPRINT §1 (restart =
 # świeży start, nie fałszywy alarm z odczytu sprzed restartu).
@@ -102,6 +110,24 @@ def last_fired_at(conn: sqlite3.Connection, kind: str) -> str | None:
     return row["fired_at"] if row else None
 
 
+def _payload_of(alert: dict) -> dict:
+    return {k: v for k, v in alert.items() if k not in _META_KEYS}
+
+
+def same_as_last(conn: sqlite3.Connection, alert: dict) -> bool:
+    """True gdy dane alertu są identyczne z payloadem ostatniego wpisu tego rodzaju."""
+    row = conn.execute(
+        "SELECT payload FROM alerts_log WHERE kind = ? ORDER BY fired_at DESC LIMIT 1",
+        (alert["kind"],)).fetchone()
+    if not row:
+        return False
+    try:
+        return json.loads(row["payload"] or "{}") == json.loads(
+            json.dumps(_payload_of(alert), ensure_ascii=False))
+    except ValueError:
+        return False
+
+
 def allow_fire(conn: sqlite3.Connection, kind: str, min_interval_minutes: int) -> bool:
     """Anty-spam: `True` gdy nigdy nie odpalił, gdy `min_interval_minutes <= 0`,
     albo gdy minęło >= `min_interval_minutes` od ostatniego `fired_at` tego
@@ -136,7 +162,7 @@ def log_fired(conn: sqlite3.Connection, kind: str, severity: str, title: str,
 
 
 def _fire(conn: sqlite3.Connection, alert: dict, mqtt_pub, notify_service: str) -> None:
-    extra = {k: v for k, v in alert.items() if k not in ("kind", "severity", "title", "message")}
+    extra = _payload_of(alert)
     fired_at = log_fired(conn, alert["kind"], alert["severity"], alert["title"],
                          alert["message"], extra)
 
@@ -165,6 +191,9 @@ def check_and_fire(conn: sqlite3.Connection, cfg: dict, values: dict, mqtt_pub=N
     fired = []
     for alert in candidates:
         if alert is None:
+            continue
+        if alert["kind"] in _MARKET_KINDS and (
+                not market.is_session_open() or same_as_last(conn, alert)):
             continue
         if allow_fire(conn, alert["kind"], cfg["alert_min_interval_minutes"]):
             _fire(conn, alert, mqtt_pub, cfg.get("notify_service", ""))

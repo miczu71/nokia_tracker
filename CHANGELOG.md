@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1] - 2026-12-19
+
+- Alerty zależne od kursu („Kurs wyszedł poza przedział prognozy”, ruch dzienny w %, odstawanie od OMXH25) przychodzą
+  tylko w trakcie sesji (10:00–18:30 czasu Helsinek, dni robocze) i tylko gdy dane różnią się od ostatniego
+  powiadomienia tego rodzaju. Wcześniej ten sam alert wracał co 2 h, także w nocy i w weekend, bo po zamknięciu giełdy
+  kurs stoi w miejscu. Alert o spadku sentymentu bez zmian.
+
 ## [1.2.0] - 2026-12-12
 
 - Nowa encja `sensor.nokia_tracker_last_ok` („Ostatni udany import”): czas ostatniego przebiegu kursów i notowań,
